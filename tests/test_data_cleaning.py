@@ -3,6 +3,7 @@
 Tests for country data cleaning.
 """
 
+
 import pandas as pd
 
 from around_globe.data_cleaning import (
@@ -11,6 +12,14 @@ from around_globe.data_cleaning import (
     extract_capital,
     extract_languages,
     extract_borders,
+    extract_continent,
+    extract_flag_url,
+    extract_independent,
+    extract_un_member,
+    extract_latitude,
+    extract_longitude,
+    extract_landlocked,
+    extract_area,
 )
 
 
@@ -57,33 +66,120 @@ def test_extract_borders():
     assert result == "AUT;CHE;FRA"
 
 
+def test_extract_continent():
+    country = {
+        "region": "Americas",
+        "subregion": "Caribbean",
+    }
+
+    assert extract_continent(country) == "Americas"
+
+
+def test_extract_flag_url():
+    country = {
+        "cca2": "AW",
+    }
+
+    result = extract_flag_url(country)
+
+    assert result == (
+        "https://flagcdn.com/w320/aw.png"
+    )
+
+
+def test_extract_independent():
+    country = {
+        "independent": False,
+    }
+
+    assert extract_independent(country) is False
+
+
+def test_extract_un_member():
+    country = {
+        "unMember": False,
+    }
+
+    assert extract_un_member(country) is False
+
+
+def test_extract_latitude():
+    country = {
+        "latlng": [12.5, -69.96666666],
+    }
+
+    assert extract_latitude(country) == 12.5
+
+
+def test_extract_longitude():
+    country = {
+        "latlng": [12.5, -69.96666666],
+    }
+
+    assert extract_longitude(country) == -69.96666666
+
+
+def test_extract_landlocked():
+    country = {
+        "landlocked": False,
+    }
+
+    assert extract_landlocked(country) is False
+
+
+def test_extract_area():
+    country = {
+        "area": 180,
+    }
+
+    assert extract_area(country) == 180.0
+
+
+def test_extract_missing_geographical_data():
+    country = {}
+
+    assert extract_latitude(country) is None
+    assert extract_longitude(country) is None
+    assert extract_area(country) is None
+    assert extract_landlocked(country) is None
+
+
+def test_extract_missing_flag():
+    country = {}
+
+    assert extract_flag_url(country) is None
+
+
 def test_clean_country_data():
     countries = [
         {
             "name": {
-                "common": "Italy",
-                "official": "Italian Republic",
+                "common": "Aruba",
+                "official": "Aruba",
             },
-            "cca2": "it",
-            "cca3": "ita",
-            "continents": ["Europe"],
-            "region": "Europe",
-            "capital": ["Rome"],
-            "flags": {
-                "png": "https://example.com/italy.png"
-            },
+            "cca2": "aw",
+            "cca3": "abw",
+            "region": "Americas",
+            "subregion": "Caribbean",
+            "capital": ["Oranjestad"],
             "languages": {
-                "ita": "Italian"
+                "nld": "Dutch",
+                "pap": "Papiamento",
             },
             "currencies": {
-                "EUR": {
-                    "name": "Euro"
-                }
+                "AWG": {
+                    "name": "Aruban florin",
+                },
             },
-            "borders": [
-                "FRA",
-                "CHE",
+            "borders": [],
+            "independent": False,
+            "unMember": False,
+            "latlng": [
+                12.5,
+                -69.96666666,
             ],
+            "landlocked": False,
+            "area": 180,
         }
     ]
 
@@ -91,11 +187,27 @@ def test_clean_country_data():
 
     assert len(df) == 1
 
-    assert df.iloc[0]["country_name"] == "Italy"
+    row = df.iloc[0]
 
-    assert df.iloc[0]["iso3"] == "ITA"
+    assert row["country_name"] == "Aruba"
+    assert row["iso2"] == "AW"
+    assert row["iso3"] == "ABW"
 
-    assert df.iloc[0]["capital"] == "Rome"
+    assert row["continent"] == "Americas"
+    assert row["capital"] == "Oranjestad"
+
+    assert row["flag_url"] == (
+        "https://flagcdn.com/w320/aw.png"
+    )
+
+    assert bool(row["independent"]) is False
+    assert bool(row["un_member"]) is False
+
+    assert row["latitude"] == 12.5
+    assert row["longitude"] == -69.96666666
+
+    assert bool(row["landlocked"]) is False
+    assert row["area"] == 180.0
 
 
 def test_clean_world_bank_data():

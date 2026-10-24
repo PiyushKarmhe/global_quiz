@@ -78,18 +78,32 @@ def extract_iso3(
     return country.get("cca3")
 
 
+
 def extract_continent(
     country: dict[str, Any],
 ) -> str | None:
     """
-    Extract the continent name.
-    """
-    continents = country.get("continents", [])
+    Extract the continent from the country's geographical region.
 
-    if not continents:
+    The mledoze dataset uses the 'region' field.
+    """
+
+    region = country.get("region")
+
+    if not isinstance(region, str):
         return None
 
-    return continents[0]
+    continent_mapping = {
+        "Africa": "Africa",
+        "Americas": "Americas",
+        "Asia": "Asia",
+        "Europe": "Europe",
+        "Oceania": "Oceania",
+        "Antarctic": "Antarctica",
+    }
+
+    return continent_mapping.get(region)
+
 
 
 def extract_region(
@@ -226,6 +240,7 @@ def clean_country_data(
     records = []
 
     for country in countries:
+        
         record = {
             "country_name": extract_country_name(
                 country
@@ -256,7 +271,30 @@ def clean_country_data(
             "borders": extract_borders(
                 country
             ),
+
+            # New political properties
+            "independent": extract_independent(
+                country
+            ),
+            "un_member": extract_un_member(
+                country
+            ),
+
+            # New geographical properties
+            "latitude": extract_latitude(
+                country
+            ),
+            "longitude": extract_longitude(
+                country
+            ),
+            "landlocked": extract_landlocked(
+                country
+            ),
+            "area": extract_area(
+                country
+            ),
         }
+
 
         records.append(record)
 
@@ -348,3 +386,152 @@ def clean_world_bank_data(
         ).astype("Int64")
 
     return df.reset_index(drop=True)
+
+
+def extract_independent(
+    country: dict[str, Any],
+) -> bool | None:
+    """
+    Extract whether the country is independent.
+
+    Returns
+    -------
+    bool or None
+        Independence status.
+    """
+
+    value = country.get("independent")
+
+    if isinstance(value, bool):
+        return value
+
+    return None
+
+
+def extract_un_member(
+    country: dict[str, Any],
+) -> bool | None:
+    """
+    Extract whether the country is a UN member.
+
+    Returns
+    -------
+    bool or None
+        United Nations membership status.
+    """
+
+    value = country.get("unMember")
+
+    if isinstance(value, bool):
+        return value
+
+    return None
+
+
+def extract_latitude(
+    country: dict[str, Any],
+) -> float | None:
+    """
+    Extract the country's latitude.
+    """
+
+    coordinates = country.get("latlng", [])
+
+    if not isinstance(coordinates, list):
+        return None
+
+    if len(coordinates) < 2:
+        return None
+
+    try:
+        return float(coordinates[0])
+    except (TypeError, ValueError):
+        return None
+
+
+def extract_longitude(
+    country: dict[str, Any],
+) -> float | None:
+    """
+    Extract the country's longitude.
+    """
+
+    coordinates = country.get("latlng", [])
+
+    if not isinstance(coordinates, list):
+        return None
+
+    if len(coordinates) < 2:
+        return None
+
+    try:
+        return float(coordinates[1])
+    except (TypeError, ValueError):
+        return None
+
+
+def extract_landlocked(
+    country: dict[str, Any],
+) -> bool | None:
+    """
+    Extract whether the country is landlocked.
+    """
+
+    value = country.get("landlocked")
+
+    if isinstance(value, bool):
+        return value
+
+    return None
+
+
+def extract_area(
+    country: dict[str, Any],
+) -> float | None:
+    """
+    Extract the country's area in square kilometres.
+
+    Returns
+    -------
+    float or None
+        Area in km².
+    """
+
+    value = country.get("area")
+
+    if value is None:
+        return None
+
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def extract_flag_url(
+    country: dict[str, Any],
+) -> str | None:
+    """
+    Generate a flag image URL using the country's ISO2 code.
+
+    Source
+    ------
+    FlagCDN: https://flagcdn.com/
+
+    Returns
+    -------
+    str or None
+        PNG flag image URL.
+    """
+
+    iso2 = country.get("cca2")
+
+    if not isinstance(iso2, str):
+        return None
+
+    iso2 = iso2.strip().lower()
+
+    if len(iso2) != 2 or not iso2.isalpha():
+        return None
+
+    return f"https://flagcdn.com/w320/{iso2}.png"

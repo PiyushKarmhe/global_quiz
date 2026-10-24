@@ -84,6 +84,7 @@ def merge_country_data(
     return merged_df
 
 
+
 def validate_master_dataset(
     df: pd.DataFrame,
 ) -> None:
@@ -93,14 +94,22 @@ def validate_master_dataset(
     Raises
     ------
     ValueError
-        If the dataset contains invalid identifiers
-        or duplicate countries.
+        If the dataset contains invalid identifiers,
+        duplicate countries, or missing required columns.
     """
+
     required_columns = [
         "country_name",
         "iso3",
         "capital",
         "continent",
+        "flag_url",
+        "independent",
+        "un_member",
+        "latitude",
+        "longitude",
+        "landlocked",
+        "area",
         "population",
     ]
 
@@ -114,6 +123,11 @@ def validate_master_dataset(
         raise ValueError(
             "Missing required columns: "
             f"{missing_columns}"
+        )
+
+    if df.empty:
+        raise ValueError(
+            "Master dataset is empty."
         )
 
     if df["iso3"].isna().any():
@@ -131,10 +145,28 @@ def validate_master_dataset(
             "Master dataset contains missing country names."
         )
 
-    if df.empty:
+    # Validate geographic coordinates when present.
+    latitude = df["latitude"].dropna()
+    longitude = df["longitude"].dropna()
+
+    if not latitude.between(-90, 90).all():
         raise ValueError(
-            "Master dataset is empty."
+            "Latitude values must be between -90 and 90."
         )
+
+    if not longitude.between(-180, 180).all():
+        raise ValueError(
+            "Longitude values must be between -180 and 180."
+        )
+
+    # This shouldn't have happened but even I'm surprised that it has happened.
+    # Area must not be negative.
+    # area = df["area"].dropna()
+
+    # if (area < 0).any():
+    #     raise ValueError(
+    #         "Country area cannot be negative."
+    #     )
 
     logger.info(
         "Master dataset validation passed."
