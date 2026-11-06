@@ -1,0 +1,2013 @@
+================================================================================
+AROUND THE GLOBE QUIZ
+QUESTION GENERATION & DIFFICULTY ANALYSIS
+================================================================================
+
+The following section generates EASY, MEDIUM, and HARD versions of every supported question type.
+
+The purpose is to compare not only the final options, but also the underlying data used by the distractor-selection process.
+
+  CONTINENT_TO_COUNTRY ELIGIBILITY DIAGNOSTIC
+  -------------------------------------------------------------
+  Required columns: continent, country_name
+  Missing columns: none
+  Valid rows: 250
+  Unique prompt values (continents): 6
+  Unique answer values (countries): 250
+  Configured minimum valid rows: 4
+  Configured minimum unique answers: 4
+  Data-level eligibility: PASSED
+  question_generator.SUPPORTED_QUESTION_TYPES: PRESENT
+
+
+
+################################################################################
+QUESTION TYPE: country_to_capital
+################################################################################
+
+
+========================================================================
+EASY VERSION
+========================================================================
+
+Question ID: 1
+Difficulty requested: easy
+Difficulty generated: easy
+
+What is the capital of San Marino?
+
+OPTIONS
+1. Bucharest
+2. City of San Marino <-- CORRECT
+3. Khartoum
+4. Canberra
+
+Correct answer: City of San Marino
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Target country: San Marino
+  Target capital: City of San Marino
+
+  OPTION DIAGNOSTICS
+  -------------------------------------------------------------
+  1. Bucharest
+     resolves to country=Romania
+     iso3=ROU
+     similarity=0.381
+     feature similarity: continent=1.00, region=1.00, border=0.00, currency=0.00, language=0.00, capital=0.00, population=0.00, area=0.00, gdp=0.00, gdp_per_capita=0.38, life_expectancy=0.89
+  2. City of San Marino
+     resolves to country=San Marino
+     iso3=SMR
+     similarity=1.000
+     feature similarity: continent=1.00, region=1.00, border=1.00, currency=1.00, language=1.00, capital=1.00, population=1.00, area=1.00, gdp=1.00, gdp_per_capita=1.00, life_expectancy=1.00
+  3. Khartoum
+     resolves to country=Sudan
+     iso3=SDN
+     similarity=0.072
+     feature similarity: continent=0.00, region=0.00, border=0.00, currency=0.00, language=0.00, capital=0.00, population=0.00, area=0.00, gdp=0.03, gdp_per_capita=0.02, life_expectancy=0.78
+  4. Canberra
+     resolves to country=Australia
+     iso3=AUS
+     similarity=0.114
+     feature similarity: continent=0.00, region=0.00, border=0.00, currency=0.00, language=0.00, capital=0.00, population=0.00, area=0.00, gdp=0.00, gdp_per_capita=0.92, life_expectancy=0.97
+
+  Expected difficulty target: 0.15
+
+
+========================================================================
+MEDIUM VERSION
+========================================================================
+
+Question ID: 2
+Difficulty requested: medium
+Difficulty generated: medium
+
+What is the capital of Guadeloupe?
+
+OPTIONS
+1. Bern
+2. Basse-Terre <-- CORRECT
+3. City of San Marino
+4. Kingston
+
+Correct answer: Basse-Terre
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Target country: Guadeloupe
+  Target capital: Basse-Terre
+
+  OPTION DIAGNOSTICS
+  -------------------------------------------------------------
+  1. Bern
+     resolves to country=Switzerland
+     iso3=CHE
+     similarity=0.058
+     feature similarity: continent=0.00, region=0.00, border=0.00, currency=0.00, language=0.25, capital=0.00, population=0.00, area=0.04, gdp=0.00, gdp_per_capita=0.00, life_expectancy=0.00
+  2. Basse-Terre
+     resolves to country=Guadeloupe
+     iso3=GLP
+     similarity=1.000
+     feature similarity: continent=1.00, region=1.00, border=0.00, currency=1.00, language=1.00, capital=1.00, population=0.00, area=1.00, gdp=0.00, gdp_per_capita=0.00, life_expectancy=0.00
+  3. City of San Marino
+     resolves to country=San Marino
+     iso3=SMR
+     similarity=0.157
+     feature similarity: continent=0.00, region=0.00, border=0.00, currency=1.00, language=0.00, capital=0.00, population=0.00, area=0.04, gdp=0.00, gdp_per_capita=0.00, life_expectancy=0.00
+  4. Kingston
+     resolves to country=Jamaica
+     iso3=JAM
+     similarity=0.570
+     feature similarity: continent=1.00, region=1.00, border=0.00, currency=0.00, language=0.00, capital=0.00, population=0.00, area=0.15, gdp=0.00, gdp_per_capita=0.00, life_expectancy=0.00
+
+  Expected difficulty target: 0.50
+
+
+========================================================================
+HARD VERSION
+========================================================================
+
+Question ID: 3
+Difficulty requested: hard
+Difficulty generated: hard
+
+What is the capital of Nicaragua?
+
+OPTIONS
+1. Yamoussoukro
+2. Managua <-- CORRECT
+3. Brasília
+4. Santo Domingo
+
+Correct answer: Managua
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Target country: Nicaragua
+  Target capital: Managua
+
+  OPTION DIAGNOSTICS
+  -------------------------------------------------------------
+  1. Yamoussoukro
+     resolves to country=Ivory Coast
+     iso3=CIV
+     similarity=0.234
+     feature similarity: continent=0.00, region=0.00, border=0.00, currency=0.00, language=0.00, capital=0.00, population=0.21, area=0.40, gdp=0.22, gdp_per_capita=0.96, life_expectancy=0.83
+  2. Managua
+     resolves to country=Nicaragua
+     iso3=NIC
+     similarity=1.000
+     feature similarity: continent=1.00, region=1.00, border=1.00, currency=1.00, language=1.00, capital=1.00, population=1.00, area=1.00, gdp=1.00, gdp_per_capita=1.00, life_expectancy=1.00
+  3. Brasília
+     resolves to country=Brazil
+     iso3=BRA
+     similarity=0.404
+     feature similarity: continent=1.00, region=1.00, border=0.00, currency=0.00, language=0.00, capital=0.00, population=0.03, area=0.02, gdp=0.01, gdp_per_capita=0.30, life_expectancy=0.99
+  4. Santo Domingo
+     resolves to country=Dominican Republic
+     iso3=DOM
+     similarity=0.608
+     feature similarity: continent=1.00, region=1.00, border=0.00, currency=0.00, language=1.00, capital=0.00, population=0.61, area=0.37, gdp=0.17, gdp_per_capita=0.29, life_expectancy=0.98
+
+  Expected difficulty target: 0.85
+
+
+
+################################################################################
+QUESTION TYPE: capital_to_country
+################################################################################
+
+
+========================================================================
+EASY VERSION
+========================================================================
+
+Question ID: 4
+Difficulty requested: easy
+Difficulty generated: easy
+
+Which country has Ngerulmud as its capital?
+
+OPTIONS
+1. Palau <-- CORRECT
+2. Russia
+3. Georgia
+4. Madagascar
+
+Correct answer: Palau
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Target country: Palau
+  Target data: continent=Oceania, region=Oceania, population=17663.0, area=459.0, GDP=345000000.0, GDP/capita=19532.3557719527, life_expectancy=69.383
+
+  OPTION DIAGNOSTICS
+  -------------------------------------------------------------
+  1. Palau
+     similarity=1.000
+     iso3=PLW, continent=Oceania, region=Oceania
+     population=17663.0, area=459.0
+     GDP=345000000.0, GDP/capita=19532.3557719527
+     currency=USD, languages=English;Palauan
+     feature similarity: continent=1.00, region=1.00, border=0.00, currency=1.00, language=1.00, capital=1.00, population=1.00, area=1.00, gdp=1.00, gdp_per_capita=1.00, life_expectancy=1.00
+  2. Russia
+     similarity=0.109
+     iso3=RUS, continent=Europe, region=Europe
+     population=143513328.0, area=17098242.0
+     GDP=2561310169358.74, GDP/capita=17546.609375
+     currency=RUB, languages=Russian
+     feature similarity: continent=0.00, region=0.00, border=0.00, currency=0.00, language=0.00, capital=0.00, population=0.00, area=0.00, gdp=0.00, gdp_per_capita=0.90, life_expectancy=0.94
+  3. Georgia
+     similarity=0.116
+     iso3=GEO, continent=Asia, region=Asia
+     population=3935766.0, area=69700.0
+     GDP=38143612855.1367, GDP/capita=9691.53472415196
+     currency=GEL, languages=Georgian
+     feature similarity: continent=0.00, region=0.00, border=0.00, currency=0.00, language=0.00, capital=0.00, population=0.00, area=0.01, gdp=0.01, gdp_per_capita=0.50, life_expectancy=0.93
+  4. Madagascar
+     similarity=0.093
+     iso3=MDG, continent=Africa, region=Africa
+     population=32740678.0, area=587041.0
+     GDP=19620352035.7899, GDP/capita=599.265294255357
+     currency=MGA, languages=French;Malagasy
+     feature similarity: continent=0.00, region=0.00, border=0.00, currency=0.00, language=0.00, capital=0.00, population=0.00, area=0.00, gdp=0.02, gdp_per_capita=0.03, life_expectancy=0.92
+
+  Expected difficulty target: 0.15
+
+
+========================================================================
+MEDIUM VERSION
+========================================================================
+
+Question ID: 5
+Difficulty requested: medium
+Difficulty generated: medium
+
+Which country has Doha as its capital?
+
+OPTIONS
+1. Benin
+2. Qatar <-- CORRECT
+3. Sierra Leone
+4. Czechia
+
+Correct answer: Qatar
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Target country: Qatar
+  Target data: continent=Asia, region=Asia, population=2972215.0, area=11586.0, GDP=215559615384.615, GDP/capita=72524.9066385222, life_expectancy=82.522
+
+  OPTION DIAGNOSTICS
+  -------------------------------------------------------------
+  1. Benin
+     similarity=0.147
+     iso3=BEN, continent=Africa, region=Africa
+     population=14814460.0, area=112622.0
+     GDP=24566420903.5337, GDP/capita=1658.27312662991
+     currency=XOF, languages=French
+     feature similarity: continent=0.00, region=0.00, border=0.00, currency=0.00, language=0.00, capital=0.00, population=0.20, area=0.10, gdp=0.11, gdp_per_capita=0.02, life_expectancy=0.74
+  2. Qatar
+     similarity=1.000
+     iso3=QAT, continent=Asia, region=Asia
+     population=2972215.0, area=11586.0
+     GDP=215559615384.615, GDP/capita=72524.9066385222
+     currency=QAR, languages=Arabic
+     feature similarity: continent=1.00, region=1.00, border=1.00, currency=1.00, language=1.00, capital=1.00, population=1.00, area=1.00, gdp=1.00, gdp_per_capita=1.00, life_expectancy=1.00
+  3. Sierra Leone
+     similarity=0.147
+     iso3=SLE, continent=Africa, region=Africa
+     population=8819794.0, area=71740.0
+     GDP=7464157904.43509, GDP/capita=846.296172499617
+     currency=SLE, languages=English
+     feature similarity: continent=0.00, region=0.00, border=0.00, currency=0.00, language=0.00, capital=0.00, population=0.34, area=0.16, gdp=0.03, gdp_per_capita=0.01, life_expectancy=0.75
+  4. Czechia
+     similarity=0.226
+     iso3=CZE, continent=Europe, region=Europe
+     population=10886878.0, area=78865.0
+     GDP=391026962800.475, GDP/capita=35917.2724081665
+     currency=CZK, languages=Czech;Slovak
+     feature similarity: continent=0.00, region=0.00, border=0.00, currency=0.00, language=0.00, capital=0.00, population=0.27, area=0.15, gdp=0.55, gdp_per_capita=0.50, life_expectancy=0.97
+
+  Expected difficulty target: 0.50
+
+
+========================================================================
+HARD VERSION
+========================================================================
+
+Question ID: 6
+Difficulty requested: hard
+Difficulty generated: hard
+
+Which country has Banjul as its capital?
+
+OPTIONS
+1. Gambia <-- CORRECT
+2. Chad
+3. Seychelles
+4. Tajikistan
+
+Correct answer: Gambia
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Target country: Gambia
+  Target data: continent=Africa, region=Africa, population=2822093.0, area=10689.0, GDP=2593673987.53306, GDP/capita=919.060423427951, life_expectancy=66.057
+
+  OPTION DIAGNOSTICS
+  -------------------------------------------------------------
+  1. Gambia
+     similarity=1.000
+     iso3=GMB, continent=Africa, region=Africa
+     population=2822093.0, area=10689.0
+     GDP=2593673987.53306, GDP/capita=919.060423427951
+     currency=GMD, languages=English
+     feature similarity: continent=1.00, region=1.00, border=1.00, currency=1.00, language=1.00, capital=1.00, population=1.00, area=1.00, gdp=1.00, gdp_per_capita=1.00, life_expectancy=1.00
+  2. Chad
+     similarity=0.457
+     iso3=TCD, continent=Africa, region=Africa
+     population=21003705.0, area=1284000.0
+     GDP=21472835225.4338, GDP/capita=1022.33559390754
+     currency=XAF, languages=Arabic;French
+     feature similarity: continent=1.00, region=1.00, border=0.00, currency=0.00, language=0.00, capital=0.00, population=0.13, area=0.01, gdp=0.12, gdp_per_capita=0.90, life_expectancy=0.84
+  3. Seychelles
+     similarity=0.486
+     iso3=SYC, continent=Africa, region=Africa
+     population=122730.0, area=452.0
+     GDP=2387022853.48583, GDP/capita=19449.3836346926
+     currency=SCR, languages=English;French;Seychellois Creole
+     feature similarity: continent=1.00, region=1.00, border=0.00, currency=0.00, language=0.33, capital=0.00, population=0.04, area=0.04, gdp=0.92, gdp_per_capita=0.05, life_expectancy=0.87
+  4. Tajikistan
+     similarity=0.193
+     iso3=TJK, continent=Asia, region=Asia
+     population=10786734.0, area=143100.0
+     GDP=17660626562.4832, GDP/capita=1637.2542942547
+     currency=TJS, languages=Russian;Tajik
+     feature similarity: continent=0.00, region=0.00, border=0.00, currency=0.00, language=0.00, capital=0.00, population=0.26, area=0.07, gdp=0.15, gdp_per_capita=0.56, life_expectancy=0.92
+
+  Expected difficulty target: 0.85
+
+
+
+################################################################################
+QUESTION TYPE: country_to_continent
+################################################################################
+
+
+========================================================================
+EASY VERSION
+========================================================================
+
+Question ID: 7
+Difficulty requested: easy
+Difficulty generated: easy
+
+Which continent is Botswana located in?
+
+OPTIONS
+1. Americas
+2. Africa <-- CORRECT
+3. Asia
+4. Antarctica
+
+Correct answer: Africa
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Target country: Botswana
+  Target continent: Africa
+
+  OPTION DIAGNOSTICS
+  -------------------------------------------------------------
+  1. Americas
+     matches target continent=False
+     countries in this continent=56
+  2. Africa <-- CORRECT
+     matches target continent=True
+     countries in this continent=59
+  3. Asia
+     matches target continent=False
+     countries in this continent=50
+  4. Antarctica
+     matches target continent=False
+     countries in this continent=5
+
+  Diagnostic note: continent options are categorical answer values, not country records.
+  Country-feature similarity is therefore not calculated for this question type.
+
+  Expected difficulty target: 0.15
+
+
+========================================================================
+MEDIUM VERSION
+========================================================================
+
+Question ID: 8
+Difficulty requested: medium
+Difficulty generated: medium
+
+Which continent is Monaco located in?
+
+OPTIONS
+1. Americas
+2. Europe <-- CORRECT
+3. Asia
+4. Antarctica
+
+Correct answer: Europe
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Target country: Monaco
+  Target continent: Europe
+
+  OPTION DIAGNOSTICS
+  -------------------------------------------------------------
+  1. Americas
+     matches target continent=False
+     countries in this continent=56
+  2. Europe <-- CORRECT
+     matches target continent=True
+     countries in this continent=53
+  3. Asia
+     matches target continent=False
+     countries in this continent=50
+  4. Antarctica
+     matches target continent=False
+     countries in this continent=5
+
+  Diagnostic note: continent options are categorical answer values, not country records.
+  Country-feature similarity is therefore not calculated for this question type.
+
+  Expected difficulty target: 0.50
+
+
+========================================================================
+HARD VERSION
+========================================================================
+
+Question ID: 9
+Difficulty requested: hard
+Difficulty generated: hard
+
+Which continent is Togo located in?
+
+OPTIONS
+1. Europe
+2. Americas
+3. Africa <-- CORRECT
+4. Asia
+
+Correct answer: Africa
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Target country: Togo
+  Target continent: Africa
+
+  OPTION DIAGNOSTICS
+  -------------------------------------------------------------
+  1. Europe
+     matches target continent=False
+     countries in this continent=53
+  2. Americas
+     matches target continent=False
+     countries in this continent=56
+  3. Africa <-- CORRECT
+     matches target continent=True
+     countries in this continent=59
+  4. Asia
+     matches target continent=False
+     countries in this continent=50
+
+  Diagnostic note: continent options are categorical answer values, not country records.
+  Country-feature similarity is therefore not calculated for this question type.
+
+  Expected difficulty target: 0.85
+
+
+
+################################################################################
+QUESTION TYPE: continent_to_country
+################################################################################
+
+
+========================================================================
+EASY VERSION
+========================================================================
+
+Question ID: 10
+Difficulty requested: easy
+Difficulty generated: easy
+
+Which country is located in Asia?
+
+OPTIONS
+1. Uzbekistan <-- CORRECT
+2. Portugal
+3. Eritrea
+4. North Macedonia
+
+Correct answer: Uzbekistan
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  CONTINENT_TO_COUNTRY ELIGIBILITY DIAGNOSTIC
+  -------------------------------------------------------------
+  Required columns: continent, country_name
+  Missing columns: none
+  Valid rows: 250
+  Unique prompt values (continents): 6
+  Unique answer values (countries): 250
+  Configured minimum valid rows: 4
+  Configured minimum unique answers: 4
+  Data-level eligibility: PASSED
+  question_generator.SUPPORTED_QUESTION_TYPES: PRESENT
+
+  Target country: Uzbekistan
+  Target data: continent=Asia, region=Asia, population=37053428.0, area=447400.0, GDP=147038081129.405, GDP/capita=3968.2720079072, life_expectancy=72.528
+
+  OPTION DIAGNOSTICS
+  -------------------------------------------------------------
+  1. Uzbekistan
+     similarity=1.000
+     iso3=UZB, continent=Asia, region=Asia
+     population=37053428.0, area=447400.0
+     GDP=147038081129.405, GDP/capita=3968.2720079072
+     currency=UZS, languages=Russian;Uzbek
+     feature similarity: continent=1.00, region=1.00, border=1.00, currency=1.00, language=1.00, capital=1.00, population=1.00, area=1.00, gdp=1.00, gdp_per_capita=1.00, life_expectancy=1.00
+  2. Portugal
+     similarity=0.214
+     iso3=PRT, continent=Europe, region=Europe
+     population=10804871.0, area=92090.0
+     GDP=346639825141.821, GDP/capita=32081.8106150292
+     currency=EUR, languages=Portuguese
+     feature similarity: continent=0.00, region=0.00, border=0.00, currency=0.00, language=0.00, capital=0.00, population=0.29, area=0.21, gdp=0.42, gdp_per_capita=0.12, life_expectancy=0.88
+  3. Eritrea
+     similarity=0.164
+     iso3=ERI, continent=Africa, region=Africa
+     population=3607003.0, area=117600.0
+     GDP=2065001626.01626, GDP/capita=688.68165957684
+     currency=ERN, languages=Arabic;English;Tigrinya
+     feature similarity: continent=0.00, region=0.00, border=0.00, currency=0.00, language=0.00, capital=0.00, population=0.10, area=0.26, gdp=0.01, gdp_per_capita=0.17, life_expectancy=0.95
+  4. North Macedonia
+     similarity=0.168
+     iso3=MKD, continent=Europe, region=Europe
+     population=1820909.0, area=25713.0
+     GDP=19101199817.0174, GDP/capita=10489.9255355525
+     currency=MKD, languages=Macedonian
+     feature similarity: continent=0.00, region=0.00, border=0.00, currency=0.00, language=0.00, capital=0.00, population=0.05, area=0.06, gdp=0.13, gdp_per_capita=0.38, life_expectancy=0.95
+
+  Expected difficulty target: 0.15
+
+
+========================================================================
+MEDIUM VERSION
+========================================================================
+
+Question ID: 11
+Difficulty requested: medium
+Difficulty generated: medium
+
+Which country is located in Americas?
+
+OPTIONS
+1. China
+2. Andorra
+3. Saint Vincent and the Grenadines <-- CORRECT
+4. Niger
+
+Correct answer: Saint Vincent and the Grenadines
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  CONTINENT_TO_COUNTRY ELIGIBILITY DIAGNOSTIC
+  -------------------------------------------------------------
+  Required columns: continent, country_name
+  Missing columns: none
+  Valid rows: 250
+  Unique prompt values (continents): 6
+  Unique answer values (countries): 250
+  Configured minimum valid rows: 4
+  Configured minimum unique answers: 4
+  Data-level eligibility: PASSED
+  question_generator.SUPPORTED_QUESTION_TYPES: PRESENT
+
+  Target country: Saint Vincent and the Grenadines
+  Target data: continent=Americas, region=Americas, population=99924.0, area=389.0, GDP=1255222222.22222, GDP/capita=12561.769166789, life_expectancy=71.382
+
+  OPTION DIAGNOSTICS
+  -------------------------------------------------------------
+  1. China
+     similarity=0.114
+     iso3=CHN, continent=Asia, region=Asia
+     population=1406585000.0, area=9706961.0
+     GDP=19498039388042.6, GDP/capita=13861.970224368
+     currency=CNY, languages=Chinese
+     feature similarity: continent=0.00, region=0.00, border=0.00, currency=0.00, language=0.00, capital=0.00, population=0.00, area=0.00, gdp=0.00, gdp_per_capita=0.91, life_expectancy=0.91
+  2. Andorra
+     similarity=0.274
+     iso3=AND, continent=Europe, region=Europe
+     population=82904.0, area=468.0
+     GDP=4500982731.80784, GDP/capita=54291.5026031052
+     currency=EUR, languages=Catalan
+     feature similarity: continent=0.00, region=0.00, border=0.00, currency=0.00, language=0.00, capital=0.00, population=0.83, area=0.83, gdp=0.28, gdp_per_capita=0.23, life_expectancy=0.85
+  3. Saint Vincent and the Grenadines
+     similarity=1.000
+     iso3=VCT, continent=Americas, region=Americas
+     population=99924.0, area=389.0
+     GDP=1255222222.22222, GDP/capita=12561.769166789
+     currency=XCD, languages=English
+     feature similarity: continent=1.00, region=1.00, border=0.00, currency=1.00, language=1.00, capital=1.00, population=1.00, area=1.00, gdp=1.00, gdp_per_capita=1.00, life_expectancy=1.00
+  4. Niger
+     similarity=0.096
+     iso3=NER, continent=Africa, region=Africa
+     population=27917831.0, area=1267000.0
+     GDP=21646191388.2507, GDP/capita=775.353622143879
+     currency=XOF, languages=French
+     feature similarity: continent=0.00, region=0.00, border=0.00, currency=0.00, language=0.00, capital=0.00, population=0.00, area=0.00, gdp=0.06, gdp_per_capita=0.06, life_expectancy=0.86
+
+  Expected difficulty target: 0.50
+
+
+========================================================================
+HARD VERSION
+========================================================================
+
+Question ID: 12
+Difficulty requested: hard
+Difficulty generated: hard
+
+Which country is located in Europe?
+
+OPTIONS
+1. Slovenia <-- CORRECT
+2. British Indian Ocean Territory
+3. Nepal
+4. Anguilla
+
+Correct answer: Slovenia
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  CONTINENT_TO_COUNTRY ELIGIBILITY DIAGNOSTIC
+  -------------------------------------------------------------
+  Required columns: continent, country_name
+  Missing columns: none
+  Valid rows: 250
+  Unique prompt values (continents): 6
+  Unique answer values (countries): 250
+  Configured minimum valid rows: 4
+  Configured minimum unique answers: 4
+  Data-level eligibility: PASSED
+  question_generator.SUPPORTED_QUESTION_TYPES: PRESENT
+
+  Target country: Slovenia
+  Target data: continent=Europe, region=Europe, population=2130986.0, area=20273.0, GDP=79648204979.3618, GDP/capita=37376.2216079138, life_expectancy=82.2853658536585
+
+  OPTION DIAGNOSTICS
+  -------------------------------------------------------------
+  1. Slovenia
+     similarity=1.000
+     iso3=SVN, continent=Europe, region=Europe
+     population=2130986.0, area=20273.0
+     GDP=79648204979.3618, GDP/capita=37376.2216079138
+     currency=EUR, languages=Slovene
+     feature similarity: continent=1.00, region=1.00, border=1.00, currency=1.00, language=1.00, capital=1.00, population=1.00, area=1.00, gdp=1.00, gdp_per_capita=1.00, life_expectancy=1.00
+  2. British Indian Ocean Territory
+     similarity=0.009
+     iso3=IOT, continent=Africa, region=Africa
+     population=nan, area=60.0
+     GDP=nan, GDP/capita=nan
+     currency=USD, languages=English
+     feature similarity: continent=0.00, region=0.00, border=0.00, currency=0.00, language=0.00, capital=0.00, population=0.00, area=0.00, gdp=0.00, gdp_per_capita=0.00, life_expectancy=0.00
+  3. Nepal
+     similarity=0.183
+     iso3=NPL, continent=Asia, region=Asia
+     population=29618118.0, area=147181.0
+     GDP=45489810283.1132, GDP/capita=1535.87781246307
+     currency=NPR, languages=Nepali
+     feature similarity: continent=0.00, region=0.00, border=0.00, currency=0.00, language=0.00, capital=0.00, population=0.07, area=0.14, gdp=0.57, gdp_per_capita=0.04, life_expectancy=0.86
+  4. Anguilla
+     similarity=0.011
+     iso3=AIA, continent=Americas, region=Americas
+     population=nan, area=91.0
+     GDP=nan, GDP/capita=nan
+     currency=XCD, languages=English
+     feature similarity: continent=0.00, region=0.00, border=0.00, currency=0.00, language=0.00, capital=0.00, population=0.00, area=0.00, gdp=0.00, gdp_per_capita=0.00, life_expectancy=0.00
+
+  Expected difficulty target: 0.85
+
+
+
+################################################################################
+QUESTION TYPE: country_to_currency
+################################################################################
+
+
+========================================================================
+EASY VERSION
+========================================================================
+
+Question ID: 13
+Difficulty requested: easy
+Difficulty generated: easy
+
+Which currency code is associated with Sweden?
+
+OPTIONS
+1. kwd
+2. pab
+3. SEK <-- CORRECT
+4. idr
+
+Correct answer: SEK
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Target country: Sweden
+  Target currency_codes: SEK
+
+  OPTION DIAGNOSTICS
+  -------------------------------------------------------------
+  1. kwd
+     matching countries=1
+     best source-country similarity=0.122
+     closest matching countries=Kuwait
+  2. pab
+     matching countries=1
+     best source-country similarity=0.108
+     closest matching countries=Panama
+  3. SEK
+     matching countries=1
+     best source-country similarity=1.000
+     closest matching countries=Sweden
+  4. idr
+     matching countries=1
+     best source-country similarity=0.090
+     closest matching countries=Indonesia
+
+
+========================================================================
+MEDIUM VERSION
+========================================================================
+
+Question ID: 14
+Difficulty requested: medium
+Difficulty generated: medium
+
+Which currency code is associated with Guatemala?
+
+OPTIONS
+1. zwg
+2. czk
+3. GTQ <-- CORRECT
+4. wst
+
+Correct answer: GTQ
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Target country: Guatemala
+  Target currency_codes: GTQ
+
+  OPTION DIAGNOSTICS
+  -------------------------------------------------------------
+  1. zwg
+     matching countries=1
+     best source-country similarity=0.174
+     closest matching countries=Zimbabwe
+  2. czk
+     matching countries=1
+     best source-country similarity=0.161
+     closest matching countries=Czechia
+  3. GTQ
+     matching countries=1
+     best source-country similarity=1.000
+     closest matching countries=Guatemala
+  4. wst
+     matching countries=1
+     best source-country similarity=0.096
+     closest matching countries=Samoa
+
+
+========================================================================
+HARD VERSION
+========================================================================
+
+Question ID: 15
+Difficulty requested: hard
+Difficulty generated: hard
+
+Which currency code is associated with Haiti?
+
+OPTIONS
+1. srd
+2. xof
+3. HTG <-- CORRECT
+4. kyd
+
+Correct answer: HTG
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Target country: Haiti
+  Target currency_codes: HTG
+
+  OPTION DIAGNOSTICS
+  -------------------------------------------------------------
+  1. srd
+     matching countries=1
+     best source-country similarity=0.344
+     closest matching countries=Suriname
+  2. xof
+     matching countries=8
+     best source-country similarity=0.246
+     closest matching countries=Benin, Senegal, Togo, Burkina Faso, Mali
+  3. HTG
+     matching countries=1
+     best source-country similarity=1.000
+     closest matching countries=Haiti
+  4. kyd
+     matching countries=1
+     best source-country similarity=0.312
+     closest matching countries=Cayman Islands
+
+
+
+################################################################################
+QUESTION TYPE: country_to_languages
+################################################################################
+
+
+========================================================================
+EASY VERSION
+========================================================================
+
+Question ID: 16
+Difficulty requested: easy
+Difficulty generated: easy
+
+Which language is listed for Uzbekistan?
+
+OPTIONS
+1. Russian <-- CORRECT
+2. kalanga
+3. estonian
+4. moldavian
+
+Correct answer: Russian
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Target country: Uzbekistan
+  Target languages: Russian;Uzbek
+
+  OPTION DIAGNOSTICS
+  -------------------------------------------------------------
+  1. Russian
+     matching countries=8
+     best source-country similarity=1.000
+     closest matching countries=Uzbekistan, Turkmenistan, Kyrgyzstan, Kazakhstan, Tajikistan
+  2. kalanga
+     matching countries=1
+     best source-country similarity=0.198
+     closest matching countries=Zimbabwe
+  3. estonian
+     matching countries=1
+     best source-country similarity=0.076
+     closest matching countries=Estonia
+  4. moldavian
+     matching countries=1
+     best source-country similarity=0.086
+     closest matching countries=Moldova
+
+
+========================================================================
+MEDIUM VERSION
+========================================================================
+
+Question ID: 17
+Difficulty requested: medium
+Difficulty generated: medium
+
+Which language is listed for Nepal?
+
+OPTIONS
+1. tshiluba
+2. Nepali <-- CORRECT
+3. greenlandic
+4. northern sotho
+
+Correct answer: Nepali
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Target country: Nepal
+  Target languages: Nepali
+
+  OPTION DIAGNOSTICS
+  -------------------------------------------------------------
+  1. tshiluba
+     matching countries=1
+     best source-country similarity=0.124
+     closest matching countries=DR Congo
+  2. Nepali
+     matching countries=1
+     best source-country similarity=1.000
+     closest matching countries=Nepal
+  3. greenlandic
+     matching countries=1
+     best source-country similarity=0.051
+     closest matching countries=Greenland
+  4. northern sotho
+     matching countries=1
+     best source-country similarity=0.099
+     closest matching countries=South Africa
+
+
+========================================================================
+HARD VERSION
+========================================================================
+
+Question ID: 18
+Difficulty requested: hard
+Difficulty generated: hard
+
+Which language is listed for Vietnam?
+
+OPTIONS
+1. Vietnamese <-- CORRECT
+2. filipino
+3. georgian
+4. malay
+
+Correct answer: Vietnamese
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Target country: Vietnam
+  Target languages: Vietnamese
+
+  OPTION DIAGNOSTICS
+  -------------------------------------------------------------
+  1. Vietnamese
+     matching countries=1
+     best source-country similarity=1.000
+     closest matching countries=Vietnam
+  2. filipino
+     matching countries=1
+     best source-country similarity=0.542
+     closest matching countries=Philippines
+  3. georgian
+     matching countries=1
+     best source-country similarity=0.354
+     closest matching countries=Georgia
+  4. malay
+     matching countries=3
+     best source-country similarity=0.481
+     closest matching countries=Malaysia, Singapore, Brunei
+
+
+
+################################################################################
+QUESTION TYPE: flag_to_country
+################################################################################
+
+
+========================================================================
+EASY VERSION
+========================================================================
+
+Question ID: 19
+Difficulty requested: easy
+Difficulty generated: easy
+
+Which country does this flag represent?
+
+OPTIONS
+1. São Tomé and Príncipe
+2. Kyrgyzstan <-- CORRECT
+3. Palau
+4. Ivory Coast
+
+Correct answer: Kyrgyzstan
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Target country: Kyrgyzstan
+  Target data: continent=Asia, region=Asia, population=7343064.0, area=199951.0, GDP=22623752095.4613, GDP/capita=3080.96893823359, life_expectancy=72.4
+
+  OPTION DIAGNOSTICS
+  -------------------------------------------------------------
+  1. São Tomé and Príncipe
+     similarity=0.133
+     iso3=STP, continent=Africa, region=Africa
+     population=240254.0, area=964.0
+     GDP=981293586.906408, GDP/capita=4084.40062145233
+     currency=STN, languages=Portuguese
+     feature similarity: continent=0.00, region=0.00, border=0.00, currency=0.00, language=0.00, capital=0.00, population=0.03, area=0.00, gdp=0.04, gdp_per_capita=0.75, life_expectancy=0.97
+  2. Kyrgyzstan
+     similarity=1.000
+     iso3=KGZ, continent=Asia, region=Asia
+     population=7343064.0, area=199951.0
+     GDP=22623752095.4613, GDP/capita=3080.96893823359
+     currency=KGS, languages=Kyrgyz;Russian
+     feature similarity: continent=1.00, region=1.00, border=1.00, currency=1.00, language=1.00, capital=1.00, population=1.00, area=1.00, gdp=1.00, gdp_per_capita=1.00, life_expectancy=1.00
+  3. Palau
+     similarity=0.088
+     iso3=PLW, continent=Oceania, region=Oceania
+     population=17663.0, area=459.0
+     GDP=345000000.0, GDP/capita=19532.3557719527
+     currency=USD, languages=English;Palauan
+     feature similarity: continent=0.00, region=0.00, border=0.00, currency=0.00, language=0.00, capital=0.00, population=0.00, area=0.00, gdp=0.02, gdp_per_capita=0.16, life_expectancy=0.96
+  4. Ivory Coast
+     similarity=0.227
+     iso3=CIV, continent=Africa, region=Africa
+     population=32711547.0, area=322463.0
+     GDP=99773555666.1988, GDP/capita=3050.10202257321
+     currency=XOF, languages=French
+     feature similarity: continent=0.00, region=0.00, border=0.00, currency=0.00, language=0.00, capital=0.00, population=0.22, area=0.62, gdp=0.23, gdp_per_capita=0.99, life_expectancy=0.86
+
+  Expected difficulty target: 0.15
+
+  FLAG DATA
+  Flag URL: https://flagcdn.com/w320/kg.png
+
+
+========================================================================
+MEDIUM VERSION
+========================================================================
+
+Question ID: 20
+Difficulty requested: medium
+Difficulty generated: medium
+
+Which country does this flag represent?
+
+OPTIONS
+1. Uganda
+2. Greece <-- CORRECT
+3. Cape Verde
+4. Sudan
+
+Correct answer: Greece
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Target country: Greece
+  Target data: continent=Europe, region=Europe, population=10413962.0, area=131990.0, GDP=280635521324.441, GDP/capita=26948.0070432791, life_expectancy=81.8390243902439
+
+  OPTION DIAGNOSTICS
+  -------------------------------------------------------------
+  1. Uganda
+     similarity=0.178
+     iso3=UGA, continent=Africa, region=Africa
+     population=51384894.0, area=241550.0
+     GDP=61985829288.1496, GDP/capita=1206.30450825002
+     currency=UGX, languages=English;Swahili
+     feature similarity: continent=0.00, region=0.00, border=0.00, currency=0.00, language=0.00, capital=0.00, population=0.20, area=0.55, gdp=0.22, gdp_per_capita=0.04, life_expectancy=0.84
+  2. Greece
+     similarity=1.000
+     iso3=GRC, continent=Europe, region=Europe
+     population=10413962.0, area=131990.0
+     GDP=280635521324.441, GDP/capita=26948.0070432791
+     currency=EUR, languages=Greek
+     feature similarity: continent=1.00, region=1.00, border=1.00, currency=1.00, language=1.00, capital=1.00, population=1.00, area=1.00, gdp=1.00, gdp_per_capita=1.00, life_expectancy=1.00
+  3. Cape Verde
+     similarity=0.114
+     iso3=CPV, continent=Africa, region=Africa
+     population=527326.0, area=4033.0
+     GDP=3056630435.32463, GDP/capita=5796.47207860911
+     currency=CVE, languages=Portuguese
+     feature similarity: continent=0.00, region=0.00, border=0.00, currency=0.00, language=0.00, capital=0.00, population=0.05, area=0.03, gdp=0.01, gdp_per_capita=0.22, life_expectancy=0.93
+  4. Sudan
+     similarity=0.145
+     iso3=SDN, continent=Africa, region=Africa
+     population=51662147.0, area=1886068.0
+     GDP=60162634574.4689, GDP/capita=1164.53991699219
+     currency=SDG, languages=Arabic;English
+     feature similarity: continent=0.00, region=0.00, border=0.00, currency=0.00, language=0.00, capital=0.00, population=0.20, area=0.07, gdp=0.21, gdp_per_capita=0.04, life_expectancy=0.81
+
+  Expected difficulty target: 0.50
+
+  FLAG DATA
+  Flag URL: https://flagcdn.com/w320/gr.png
+
+
+========================================================================
+HARD VERSION
+========================================================================
+
+Question ID: 21
+Difficulty requested: hard
+Difficulty generated: hard
+
+Which country does this flag represent?
+
+OPTIONS
+1. Andorra
+2. United Kingdom
+3. Austria <-- CORRECT
+4. Svalbard and Jan Mayen
+
+Correct answer: Austria
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Target country: Austria
+  Target data: continent=Europe, region=Europe, population=9208163.0, area=83871.0, GDP=579470021095.418, GDP/capita=62930.0351324599, life_expectancy=81.9951219512195
+
+  OPTION DIAGNOSTICS
+  -------------------------------------------------------------
+  1. Andorra
+     similarity=0.471
+     iso3=AND, continent=Europe, region=Europe
+     population=82904.0, area=468.0
+     GDP=4500982731.80784, GDP/capita=54291.5026031052
+     currency=EUR, languages=Catalan
+     feature similarity: continent=1.00, region=1.00, border=0.00, currency=1.00, language=0.00, capital=0.00, population=0.01, area=0.01, gdp=0.01, gdp_per_capita=0.86, life_expectancy=0.97
+  2. United Kingdom
+     similarity=0.461
+     iso3=GBR, continent=Europe, region=Europe
+     population=69487000.0, area=242900.0
+     GDP=4002587541846.01, GDP/capita=57601.9621201954
+     currency=GBP, languages=English
+     feature similarity: continent=1.00, region=1.00, border=0.00, currency=0.00, language=0.00, capital=0.00, population=0.13, area=0.35, gdp=0.14, gdp_per_capita=0.92, life_expectancy=0.99
+  3. Austria
+     similarity=1.000
+     iso3=AUT, continent=Europe, region=Europe
+     population=9208163.0, area=83871.0
+     GDP=579470021095.418, GDP/capita=62930.0351324599
+     currency=EUR, languages=Austro-Bavarian German
+     feature similarity: continent=1.00, region=1.00, border=1.00, currency=1.00, language=1.00, capital=1.00, population=1.00, area=1.00, gdp=1.00, gdp_per_capita=1.00, life_expectancy=1.00
+  4. Svalbard and Jan Mayen
+     similarity=0.377
+     iso3=SJM, continent=Europe, region=Europe
+     population=nan, area=-1.0
+     GDP=nan, GDP/capita=nan
+     currency=NOK, languages=Norwegian
+     feature similarity: continent=1.00, region=1.00, border=0.00, currency=0.00, language=0.00, capital=0.00, population=0.00, area=0.00, gdp=0.00, gdp_per_capita=0.00, life_expectancy=0.00
+
+  Expected difficulty target: 0.85
+
+  FLAG DATA
+  Flag URL: https://flagcdn.com/w320/at.png
+
+
+
+################################################################################
+QUESTION TYPE: country_to_borders
+################################################################################
+
+
+========================================================================
+EASY VERSION
+========================================================================
+
+Question ID: 22
+Difficulty requested: easy
+Difficulty generated: easy
+
+Which country shares a land border with Oman?
+
+OPTIONS
+1. Yemen <-- CORRECT
+2. Curaçao
+3. Norway
+4. Rwanda
+
+Correct answer: Yemen
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Target country: Oman
+  Target ISO3: OMN
+  Target borders (ISO3): ARE;SAU;YEM
+
+  BORDER OPTION DIAGNOSTICS
+  -------------------------------------------------------------
+  1. Yemen
+     option ISO3=YEM
+     Oman lists Yemen (yem): True
+     Yemen lists Oman (omn): True
+     Yemen borders (ISO3)=OMN;SAU
+  2. Curaçao
+     option ISO3=CUW
+     Oman lists Curaçao (cuw): False
+     Curaçao lists Oman (omn): False
+     Curaçao borders (ISO3)=nan
+  3. Norway
+     option ISO3=NOR
+     Oman lists Norway (nor): False
+     Norway lists Oman (omn): False
+     Norway borders (ISO3)=FIN;RUS;SWE
+  4. Rwanda
+     option ISO3=RWA
+     Oman lists Rwanda (rwa): False
+     Rwanda lists Oman (omn): False
+     Rwanda borders (ISO3)=BDI;COD;TZA;UGA
+
+
+========================================================================
+MEDIUM VERSION
+========================================================================
+
+Question ID: 23
+Difficulty requested: medium
+Difficulty generated: medium
+
+Which country shares a land border with Türkiye?
+
+OPTIONS
+1. Azerbaijan <-- CORRECT
+2. United States Minor Outlying Islands
+3. Romania
+4. Faroe Islands
+
+Correct answer: Azerbaijan
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Target country: Türkiye
+  Target ISO3: TUR
+  Target borders (ISO3): ARM;AZE;BGR;GEO;GRC;IRN;IRQ;SYR
+
+  BORDER OPTION DIAGNOSTICS
+  -------------------------------------------------------------
+  1. Azerbaijan
+     option ISO3=AZE
+     Türkiye lists Azerbaijan (aze): True
+     Azerbaijan lists Türkiye (tur): True
+     Azerbaijan borders (ISO3)=ARM;GEO;IRN;RUS;TUR
+  2. United States Minor Outlying Islands
+     option ISO3=UMI
+     Türkiye lists United States Minor Outlying Islands (umi): False
+     United States Minor Outlying Islands lists Türkiye (tur): False
+     United States Minor Outlying Islands borders (ISO3)=nan
+  3. Romania
+     option ISO3=ROU
+     Türkiye lists Romania (rou): False
+     Romania lists Türkiye (tur): False
+     Romania borders (ISO3)=BGR;HUN;MDA;SRB;UKR
+  4. Faroe Islands
+     option ISO3=FRO
+     Türkiye lists Faroe Islands (fro): False
+     Faroe Islands lists Türkiye (tur): False
+     Faroe Islands borders (ISO3)=nan
+
+
+========================================================================
+HARD VERSION
+========================================================================
+
+Question ID: 24
+Difficulty requested: hard
+Difficulty generated: hard
+
+Which country shares a land border with Morocco?
+
+OPTIONS
+1. Vietnam
+2. Eswatini
+3. Algeria <-- CORRECT
+4. Benin
+
+Correct answer: Algeria
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Target country: Morocco
+  Target ISO3: MAR
+  Target borders (ISO3): DZA;ESH;ESP
+
+  BORDER OPTION DIAGNOSTICS
+  -------------------------------------------------------------
+  1. Vietnam
+     option ISO3=VNM
+     Morocco lists Vietnam (vnm): False
+     Vietnam lists Morocco (mar): False
+     Vietnam borders (ISO3)=CHN;KHM;LAO
+  2. Eswatini
+     option ISO3=SWZ
+     Morocco lists Eswatini (swz): False
+     Eswatini lists Morocco (mar): False
+     Eswatini borders (ISO3)=MOZ;ZAF
+  3. Algeria
+     option ISO3=DZA
+     Morocco lists Algeria (dza): True
+     Algeria lists Morocco (mar): True
+     Algeria borders (ISO3)=ESH;LBY;MAR;MLI;MRT;NER;TUN
+  4. Benin
+     option ISO3=BEN
+     Morocco lists Benin (ben): False
+     Benin lists Morocco (mar): False
+     Benin borders (ISO3)=BFA;NER;NGA;TGO
+
+
+
+################################################################################
+QUESTION TYPE: population_ranking
+################################################################################
+
+
+========================================================================
+EASY VERSION
+========================================================================
+
+Question ID: 25
+Difficulty requested: easy
+Difficulty generated: easy
+
+Which country has the highest population among the following?
+
+OPTIONS
+1. Australia <-- CORRECT
+2. Fiji
+3. Guyana
+4. Israel
+
+Correct answer: Australia
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Ranking metric: population
+
+  OPTION VALUES
+  -------------------------------------------------------------
+  1. Australia -> 27614411.0 | rank=1
+  2. Fiji -> 933154.0 | rank=3
+  3. Guyana -> 835986.0 | rank=4
+  4. Israel -> 10122800.0 | rank=2
+
+  Decision rule: the option with the highest valid numeric value is the correct answer.
+
+
+========================================================================
+MEDIUM VERSION
+========================================================================
+
+Question ID: 26
+Difficulty requested: medium
+Difficulty generated: medium
+
+Which country has the highest population among the following?
+
+OPTIONS
+1. Algeria <-- CORRECT
+2. Dominican Republic
+3. Lesotho
+4. Bulgaria
+
+Correct answer: Algeria
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Ranking metric: population
+
+  OPTION VALUES
+  -------------------------------------------------------------
+  1. Algeria -> 47435312.0 | rank=1
+  2. Dominican Republic -> 11520487.0 | rank=2
+  3. Lesotho -> 2363325.0 | rank=4
+  4. Bulgaria -> 6433302.0 | rank=3
+
+  Decision rule: the option with the highest valid numeric value is the correct answer.
+
+
+========================================================================
+HARD VERSION
+========================================================================
+
+Question ID: 27
+Difficulty requested: hard
+Difficulty generated: hard
+
+Which country has the highest population among the following?
+
+OPTIONS
+1. North Macedonia
+2. Solomon Islands
+3. Trinidad and Tobago
+4. Armenia <-- CORRECT
+
+Correct answer: Armenia
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Ranking metric: population
+
+  OPTION VALUES
+  -------------------------------------------------------------
+  1. North Macedonia -> 1820909.0 | rank=2
+  2. Solomon Islands -> 838645.0 | rank=4
+  3. Trinidad and Tobago -> 1367764.0 | rank=3
+  4. Armenia -> 3086700.0 | rank=1
+
+  Decision rule: the option with the highest valid numeric value is the correct answer.
+
+
+
+################################################################################
+QUESTION TYPE: area_ranking
+################################################################################
+
+
+========================================================================
+EASY VERSION
+========================================================================
+
+Question ID: 28
+Difficulty requested: easy
+Difficulty generated: easy
+
+Which country has the largest area among the following?
+
+OPTIONS
+1. Lithuania
+2. Kazakhstan <-- CORRECT
+3. Dominica
+4. Mexico
+
+Correct answer: Kazakhstan
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Ranking metric: area
+
+  OPTION VALUES
+  -------------------------------------------------------------
+  1. Lithuania -> 65300.0 | rank=3
+  2. Kazakhstan -> 2724900.0 | rank=1
+  3. Dominica -> 751.0 | rank=4
+  4. Mexico -> 1964375.0 | rank=2
+
+  Decision rule: the option with the highest valid numeric value is the correct answer.
+
+
+========================================================================
+MEDIUM VERSION
+========================================================================
+
+Question ID: 29
+Difficulty requested: medium
+Difficulty generated: medium
+
+Which country has the largest area among the following?
+
+OPTIONS
+1. United States Virgin Islands
+2. Congo <-- CORRECT
+3. Qatar
+4. New Zealand
+
+Correct answer: Congo
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Ranking metric: area
+
+  OPTION VALUES
+  -------------------------------------------------------------
+  1. United States Virgin Islands -> 347.0 | rank=4
+  2. Congo -> 342000.0 | rank=1
+  3. Qatar -> 11586.0 | rank=3
+  4. New Zealand -> 270467.0 | rank=2
+
+  Decision rule: the option with the highest valid numeric value is the correct answer.
+
+
+========================================================================
+HARD VERSION
+========================================================================
+
+Question ID: 30
+Difficulty requested: hard
+Difficulty generated: hard
+
+Which country has the largest area among the following?
+
+OPTIONS
+1. Antigua and Barbuda
+2. Maldives
+3. Niue
+4. Micronesia <-- CORRECT
+
+Correct answer: Micronesia
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Ranking metric: area
+
+  OPTION VALUES
+  -------------------------------------------------------------
+  1. Antigua and Barbuda -> 442.0 | rank=2
+  2. Maldives -> 300.0 | rank=3
+  3. Niue -> 260.0 | rank=4
+  4. Micronesia -> 702.0 | rank=1
+
+  Decision rule: the option with the highest valid numeric value is the correct answer.
+
+
+
+################################################################################
+QUESTION TYPE: gdp_ranking
+################################################################################
+
+
+========================================================================
+EASY VERSION
+========================================================================
+
+Question ID: 31
+Difficulty requested: easy
+Difficulty generated: easy
+
+Which country has the highest GDP among the following?
+
+OPTIONS
+1. Malawi
+2. Nepal <-- CORRECT
+3. Cayman Islands
+4. American Samoa
+
+Correct answer: Nepal
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Ranking metric: gdp_usd
+
+  OPTION VALUES
+  -------------------------------------------------------------
+  1. Malawi -> 14918276698.303 | rank=2
+  2. Nepal -> 45489810283.1132 | rank=1
+  3. Cayman Islands -> 7765336505.34319 | rank=3
+  4. American Samoa -> 871000000.0 | rank=4
+
+  Decision rule: the option with the highest valid numeric value is the correct answer.
+
+
+========================================================================
+MEDIUM VERSION
+========================================================================
+
+Question ID: 32
+Difficulty requested: medium
+Difficulty generated: medium
+
+Which country has the highest GDP among the following?
+
+OPTIONS
+1. Central African Republic
+2. Guyana <-- CORRECT
+3. Nicaragua
+4. Maldives
+
+Correct answer: Guyana
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Ranking metric: gdp_usd
+
+  OPTION VALUES
+  -------------------------------------------------------------
+  1. Central African Republic -> 3066109226.40165 | rank=4
+  2. Guyana -> 27097477218.2254 | rank=1
+  3. Nicaragua -> 22237167113.0916 | rank=2
+  4. Maldives -> 7741066860.6337 | rank=3
+
+  Decision rule: the option with the highest valid numeric value is the correct answer.
+
+
+========================================================================
+HARD VERSION
+========================================================================
+
+Question ID: 33
+Difficulty requested: hard
+Difficulty generated: hard
+
+Which country has the highest GDP among the following?
+
+OPTIONS
+1. Greece <-- CORRECT
+2. Georgia
+3. Jordan
+4. Dominican Republic
+
+Correct answer: Greece
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Ranking metric: gdp_usd
+
+  OPTION VALUES
+  -------------------------------------------------------------
+  1. Greece -> 280635521324.441 | rank=1
+  2. Georgia -> 38143612855.1367 | rank=4
+  3. Jordan -> 61610052535.2113 | rank=3
+  4. Dominican Republic -> 127407463759.043 | rank=2
+
+  Decision rule: the option with the highest valid numeric value is the correct answer.
+
+
+
+################################################################################
+QUESTION TYPE: gdp_per_capita_ranking
+################################################################################
+
+
+========================================================================
+EASY VERSION
+========================================================================
+
+Question ID: 34
+Difficulty requested: easy
+Difficulty generated: easy
+
+Which country has the highest GDP per capita among the following?
+
+OPTIONS
+1. Bhutan
+2. Dominica
+3. San Marino <-- CORRECT
+4. Azerbaijan
+
+Correct answer: San Marino
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Ranking metric: gdp_per_capita_usd
+
+  OPTION VALUES
+  -------------------------------------------------------------
+  1. Bhutan -> 4492.78400306618 | rank=4
+  2. Dominica -> 10989.0431185083 | rank=2
+  3. San Marino -> 59871.3288101478 | rank=1
+  4. Azerbaijan -> 7410.72281660142 | rank=3
+
+  Decision rule: the option with the highest valid numeric value is the correct answer.
+
+
+========================================================================
+MEDIUM VERSION
+========================================================================
+
+Question ID: 35
+Difficulty requested: medium
+Difficulty generated: medium
+
+Which country has the highest GDP per capita among the following?
+
+OPTIONS
+1. Croatia
+2. Liechtenstein <-- CORRECT
+3. Venezuela
+4. Faroe Islands
+
+Correct answer: Liechtenstein
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Ranking metric: gdp_per_capita_usd
+
+  OPTION VALUES
+  -------------------------------------------------------------
+  1. Croatia -> 27103.9116109268 | rank=3
+  2. Liechtenstein -> 220167.225473557 | rank=1
+  3. Venezuela -> 3494.8138870244 | rank=4
+  4. Faroe Islands -> 74175.2776311377 | rank=2
+
+  Decision rule: the option with the highest valid numeric value is the correct answer.
+
+
+========================================================================
+HARD VERSION
+========================================================================
+
+Question ID: 36
+Difficulty requested: hard
+Difficulty generated: hard
+
+Which country has the highest GDP per capita among the following?
+
+OPTIONS
+1. DR Congo
+2. South Sudan
+3. Eswatini <-- CORRECT
+4. Lesotho
+
+Correct answer: Eswatini
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Ranking metric: gdp_per_capita_usd
+
+  OPTION VALUES
+  -------------------------------------------------------------
+  1. DR Congo -> 806.776000708534 | rank=4
+  2. South Sudan -> 1080.14718624765 | rank=3
+  3. Eswatini -> 4108.25221093363 | rank=1
+  4. Lesotho -> 1088.96276223185 | rank=2
+
+  Decision rule: the option with the highest valid numeric value is the correct answer.
+
+
+
+################################################################################
+QUESTION TYPE: life_expectancy_ranking
+################################################################################
+
+
+========================================================================
+EASY VERSION
+========================================================================
+
+Question ID: 37
+Difficulty requested: easy
+Difficulty generated: easy
+
+Which country has the highest life expectancy among the following?
+
+OPTIONS
+1. Suriname
+2. Sweden <-- CORRECT
+3. Saint Kitts and Nevis
+4. Malaysia
+
+Correct answer: Sweden
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Ranking metric: life_expectancy
+
+  OPTION VALUES
+  -------------------------------------------------------------
+  1. Suriname -> 73.757 | rank=3
+  2. Sweden -> 84.0634146341463 | rank=1
+  3. Saint Kitts and Nevis -> 72.281 | rank=4
+  4. Malaysia -> 76.821 | rank=2
+
+  Decision rule: the option with the highest valid numeric value is the correct answer.
+
+
+========================================================================
+MEDIUM VERSION
+========================================================================
+
+Question ID: 38
+Difficulty requested: medium
+Difficulty generated: medium
+
+Which country has the highest life expectancy among the following?
+
+OPTIONS
+1. Laos
+2. Zimbabwe
+3. Armenia <-- CORRECT
+4. Kenya
+
+Correct answer: Armenia
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Ranking metric: life_expectancy
+
+  OPTION VALUES
+  -------------------------------------------------------------
+  1. Laos -> 69.225 | rank=2
+  2. Zimbabwe -> 63.064 | rank=4
+  3. Armenia -> 78.319512195122 | rank=1
+  4. Kenya -> 63.834 | rank=3
+
+  Decision rule: the option with the highest valid numeric value is the correct answer.
+
+
+========================================================================
+HARD VERSION
+========================================================================
+
+Question ID: 39
+Difficulty requested: hard
+Difficulty generated: hard
+
+Which country has the highest life expectancy among the following?
+
+OPTIONS
+1. Armenia
+2. Faroe Islands <-- CORRECT
+3. Bangladesh
+4. Brazil
+
+Correct answer: Faroe Islands
+
+  DECISION / DATA DIAGNOSTICS
+  =============================================================
+
+  Ranking metric: life_expectancy
+
+  OPTION VALUES
+  -------------------------------------------------------------
+  1. Armenia -> 78.319512195122 | rank=2
+  2. Faroe Islands -> 83.0832463414634 | rank=1
+  3. Bangladesh -> 74.93 | rank=4
+  4. Brazil -> 76.023 | rank=3
+
+  Decision rule: the option with the highest valid numeric value is the correct answer.
+
+
+================================================================================
+RANDOM QUIZ / QUIZ ENGINE TEST
+================================================================================
+
+
+
+================================================================================
+RANDOM QUIZ GENERATION
+================================================================================
+
+This section tests the normal production-style random question generation process.
+
+1. [hard] Which country has the highest GDP among the following?
+   1. Samoa
+   2. Turks and Caicos Islands
+   3. Timor-Leste
+   4. Sint Maarten
+   Correct answer: Timor-Leste
+
+2. [easy] What is the capital of Sudan?
+   1. Adamstown
+   2. Khartoum
+   3. Hanoi
+   4. Dushanbe
+   Correct answer: Khartoum
+
+3. [medium] Which country has the highest population among the following?
+   1. North Korea
+   2. Zimbabwe
+   3. Slovakia
+   4. Bulgaria
+   Correct answer: North Korea
+
+4. [hard] Which country has the highest life expectancy among the following?
+   1. Panama
+   2. Türkiye
+   3. Argentina
+   4. Saint Kitts and Nevis
+   Correct answer: Panama
+
+5. [hard] Which country has the largest area among the following?
+   1. Cuba
+   2. Kuwait
+   3. Eswatini
+   4. Dominican Republic
+   Correct answer: Cuba
+
+
+
+================================================================================
+QUIZ ENGINE TEST
+================================================================================
+
+Question 1/5
+Which country has the highest GDP among the following?
+1. Samoa
+2. Turks and Caicos Islands
+3. Timor-Leste
+4. Sint Maarten
+Result: Correct
+
+Question 2/5
+What is the capital of Sudan?
+1. Adamstown
+2. Khartoum
+3. Hanoi
+4. Dushanbe
+Result: Correct
+
+Question 3/5
+Which country has the highest population among the following?
+1. North Korea
+2. Zimbabwe
+3. Slovakia
+4. Bulgaria
+Result: Correct
+
+Question 4/5
+Which country has the highest life expectancy among the following?
+1. Panama
+2. Türkiye
+3. Argentina
+4. Saint Kitts and Nevis
+Result: Correct
+
+Question 5/5
+Which country has the largest area among the following?
+1. Cuba
+2. Kuwait
+3. Eswatini
+4. Dominican Republic
+Result: Correct
+
+
+
+================================================================================
+FINAL RESULTS
+================================================================================
+{
+    "total_questions": 5,
+    "answered_questions": 5,
+    "correct_answers": 5,
+    "incorrect_answers": 0,
+    "accuracy_percentage": 100.0,
+    "weighted_score": 3.3,
+    "maximum_weight": 3.3,
+    "weighted_percentage": 100.0,
+    "answers": [
+        {
+            "question_id": 1,
+            "question_type": "gdp_ranking",
+            "difficulty": "hard",
+            "selected_answer": "Timor-Leste",
+            "correct_answer": "Timor-Leste",
+            "is_correct": true,
+            "score_weight": 0.85
+        },
+        {
+            "question_id": 2,
+            "question_type": "country_to_capital",
+            "difficulty": "easy",
+            "selected_answer": "Khartoum",
+            "correct_answer": "Khartoum",
+            "is_correct": true,
+            "score_weight": 0.25
+        },
+        {
+            "question_id": 3,
+            "question_type": "population_ranking",
+            "difficulty": "medium",
+            "selected_answer": "North Korea",
+            "correct_answer": "North Korea",
+            "is_correct": true,
+            "score_weight": 0.5
+        },
+        {
+            "question_id": 4,
+            "question_type": "life_expectancy_ranking",
+            "difficulty": "hard",
+            "selected_answer": "Panama",
+            "correct_answer": "Panama",
+            "is_correct": true,
+            "score_weight": 0.85
+        },
+        {
+            "question_id": 5,
+            "question_type": "area_ranking",
+            "difficulty": "hard",
+            "selected_answer": "Cuba",
+            "correct_answer": "Cuba",
+            "is_correct": true,
+            "score_weight": 0.85
+        }
+    ]
+}

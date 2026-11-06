@@ -21,6 +21,7 @@ RAW_DATA_DIR = DATA_DIR / "raw"
 
 PROCESSED_DATA_DIR = DATA_DIR / "processed"
 
+REPORTS_DIR = PROJECT_ROOT / "reports"
 
 # ---------------------------------------------------------------------
 # External data sources
@@ -67,3 +68,11 @@ MASTER_DATASET_FILENAME = "countries_master.csv"
 RAW_COUNTRIES_FILENAME = "countries.json"
 
 RAW_WORLD_BANK_FILENAME = "world_bank_data.csv"
+
+# ============================================================
+# Reporting Config
+# ============================================================
+
+TEXT_REPORT_PATH = REPORTS_DIR / "question_generation_analysis.txt"
+CSV_REPORT_PATH = REPORTS_DIR / "question_generation_summary.csv"
+HTML_REPORT_PATH = REPORTS_DIR / "question_generation_report.html"
