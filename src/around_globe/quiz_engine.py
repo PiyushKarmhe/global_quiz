@@ -1,7 +1,6 @@
-from around_globe.scoring import (
-    calculate_weighted_score,
-    calculate_question_points,
-)
+
+from around_globe.scoring import calculate_weighted_score
+
 
 class QuizSession:
     """
@@ -53,7 +52,6 @@ class QuizSession:
 
         question = self.questions[self.current_index]
 
-        # Only expose metadata needed by the presentation layer.
         safe_metadata = {}
 
         if "flag_url" in question.get("metadata", {}):
@@ -121,17 +119,10 @@ class QuizSession:
             "selected_answer": selected_answer,
             "correct_answer": correct_answer,
             "is_correct": is_correct,
-            "score_weight": (
-                calculate_question_points(
-                    difficulty=question["difficulty"],
-                    is_correct=is_correct,
-                )
-            ),
         }
 
         self.answers.append(answer_record)
 
-        # Move to the next question.
         self.current_index += 1
 
         return {
@@ -197,7 +188,7 @@ class QuizSession:
                 self.accuracy,
                 2,
             ),
-            "weighted_score": weighted[
+            "weighted_points": weighted[
                 "weighted_points"
             ],
             "maximum_weight": weighted[

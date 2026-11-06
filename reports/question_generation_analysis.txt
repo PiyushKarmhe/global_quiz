@@ -869,7 +869,7 @@ Which language is listed for Uzbekistan?
 
 OPTIONS
 1. Russian <-- CORRECT
-2. kalanga
+2. khoisan
 3. estonian
 4. moldavian
 
@@ -887,7 +887,7 @@ Correct answer: Russian
      matching countries=8
      best source-country similarity=1.000
      closest matching countries=Uzbekistan, Turkmenistan, Kyrgyzstan, Kazakhstan, Tajikistan
-  2. kalanga
+  2. khoisan
      matching countries=1
      best source-country similarity=0.198
      closest matching countries=Zimbabwe
@@ -912,10 +912,10 @@ Difficulty generated: medium
 Which language is listed for Nepal?
 
 OPTIONS
-1. tshiluba
+1. kikongo
 2. Nepali <-- CORRECT
 3. greenlandic
-4. northern sotho
+4. southern ndebele
 
 Correct answer: Nepali
 
@@ -927,10 +927,10 @@ Correct answer: Nepali
 
   OPTION DIAGNOSTICS
   -------------------------------------------------------------
-  1. tshiluba
-     matching countries=1
-     best source-country similarity=0.124
-     closest matching countries=DR Congo
+  1. kikongo
+     matching countries=2
+     best source-country similarity=0.145
+     closest matching countries=Congo, DR Congo
   2. Nepali
      matching countries=1
      best source-country similarity=1.000
@@ -939,7 +939,7 @@ Correct answer: Nepali
      matching countries=1
      best source-country similarity=0.051
      closest matching countries=Greenland
-  4. northern sotho
+  4. southern ndebele
      matching countries=1
      best source-country similarity=0.099
      closest matching countries=South Africa
@@ -1960,7 +1960,7 @@ FINAL RESULTS
     "correct_answers": 5,
     "incorrect_answers": 0,
     "accuracy_percentage": 100.0,
-    "weighted_score": 3.3,
+    "weighted_points": 3.3,
     "maximum_weight": 3.3,
     "weighted_percentage": 100.0,
     "answers": [
@@ -1970,8 +1970,7 @@ FINAL RESULTS
             "difficulty": "hard",
             "selected_answer": "Timor-Leste",
             "correct_answer": "Timor-Leste",
-            "is_correct": true,
-            "score_weight": 0.85
+            "is_correct": true
         },
         {
             "question_id": 2,
@@ -1979,8 +1978,7 @@ FINAL RESULTS
             "difficulty": "easy",
             "selected_answer": "Khartoum",
             "correct_answer": "Khartoum",
-            "is_correct": true,
-            "score_weight": 0.25
+            "is_correct": true
         },
         {
             "question_id": 3,
@@ -1988,8 +1986,7 @@ FINAL RESULTS
             "difficulty": "medium",
             "selected_answer": "North Korea",
             "correct_answer": "North Korea",
-            "is_correct": true,
-            "score_weight": 0.5
+            "is_correct": true
         },
         {
             "question_id": 4,
@@ -1997,8 +1994,7 @@ FINAL RESULTS
             "difficulty": "hard",
             "selected_answer": "Panama",
             "correct_answer": "Panama",
-            "is_correct": true,
-            "score_weight": 0.85
+            "is_correct": true
         },
         {
             "question_id": 5,
@@ -2006,8 +2002,7 @@ FINAL RESULTS
             "difficulty": "hard",
             "selected_answer": "Cuba",
             "correct_answer": "Cuba",
-            "is_correct": true,
-            "score_weight": 0.85
+            "is_correct": true
         }
     ]
 }

@@ -27,3 +27,9 @@ tree -I "venv|.venv|env|pycache|.pyc|.git|.pytest_cache|.mypy_cache|build|dist|.
 ```Shell
 python -m around_globe.demo_distractors
 ```
+
+##### Demo Question Generator
+
+```Shell
+python -m around_globe.demo_questions
+```

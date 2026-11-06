@@ -408,7 +408,7 @@ summary { cursor: pointer; font-weight: 600; padding: 10px; }
       <td>Uzbekistan</td>
       <td>Russian</td>
       <td>Russian</td>
-      <td>kalanga</td>
+      <td>khoisan</td>
       <td>estonian</td>
       <td>moldavian</td>
     </tr>
@@ -420,10 +420,10 @@ summary { cursor: pointer; font-weight: 600; padding: 10px; }
       <td>0.50</td>
       <td>Nepal</td>
       <td>Nepali</td>
-      <td>tshiluba</td>
+      <td>kikongo</td>
       <td>Nepali</td>
       <td>greenlandic</td>
-      <td>northern sotho</td>
+      <td>southern ndebele</td>
     </tr>
     <tr>
       <td>18</td>
@@ -723,7 +723,7 @@ summary { cursor: pointer; font-weight: 600; padding: 10px; }
   &quot;correct_answers&quot;: 5,
   &quot;incorrect_answers&quot;: 0,
   &quot;accuracy_percentage&quot;: 100.0,
-  &quot;weighted_score&quot;: 3.3,
+  &quot;weighted_points&quot;: 3.3,
   &quot;maximum_weight&quot;: 3.3,
   &quot;weighted_percentage&quot;: 100.0,
   &quot;answers&quot;: [
@@ -733,8 +733,7 @@ summary { cursor: pointer; font-weight: 600; padding: 10px; }
       &quot;difficulty&quot;: &quot;hard&quot;,
       &quot;selected_answer&quot;: &quot;Timor-Leste&quot;,
       &quot;correct_answer&quot;: &quot;Timor-Leste&quot;,
-      &quot;is_correct&quot;: true,
-      &quot;score_weight&quot;: 0.85
+      &quot;is_correct&quot;: true
     },
     {
       &quot;question_id&quot;: 2,
@@ -742,8 +741,7 @@ summary { cursor: pointer; font-weight: 600; padding: 10px; }
       &quot;difficulty&quot;: &quot;easy&quot;,
       &quot;selected_answer&quot;: &quot;Khartoum&quot;,
       &quot;correct_answer&quot;: &quot;Khartoum&quot;,
-      &quot;is_correct&quot;: true,
-      &quot;score_weight&quot;: 0.25
+      &quot;is_correct&quot;: true
     },
     {
       &quot;question_id&quot;: 3,
@@ -751,8 +749,7 @@ summary { cursor: pointer; font-weight: 600; padding: 10px; }
       &quot;difficulty&quot;: &quot;medium&quot;,
       &quot;selected_answer&quot;: &quot;North Korea&quot;,
       &quot;correct_answer&quot;: &quot;North Korea&quot;,
-      &quot;is_correct&quot;: true,
-      &quot;score_weight&quot;: 0.5
+      &quot;is_correct&quot;: true
     },
     {
       &quot;question_id&quot;: 4,
@@ -760,8 +757,7 @@ summary { cursor: pointer; font-weight: 600; padding: 10px; }
       &quot;difficulty&quot;: &quot;hard&quot;,
       &quot;selected_answer&quot;: &quot;Panama&quot;,
       &quot;correct_answer&quot;: &quot;Panama&quot;,
-      &quot;is_correct&quot;: true,
-      &quot;score_weight&quot;: 0.85
+      &quot;is_correct&quot;: true
     },
     {
       &quot;question_id&quot;: 5,
@@ -769,8 +765,7 @@ summary { cursor: pointer; font-weight: 600; padding: 10px; }
       &quot;difficulty&quot;: &quot;hard&quot;,
       &quot;selected_answer&quot;: &quot;Cuba&quot;,
       &quot;correct_answer&quot;: &quot;Cuba&quot;,
-      &quot;is_correct&quot;: true,
-      &quot;score_weight&quot;: 0.85
+      &quot;is_correct&quot;: true
     }
   ]
 }</pre>
@@ -1652,7 +1647,7 @@ Which language is listed for Uzbekistan?
 
 OPTIONS
 1. Russian &lt;-- CORRECT
-2. kalanga
+2. khoisan
 3. estonian
 4. moldavian
 
@@ -1670,7 +1665,7 @@ Correct answer: Russian
      matching countries=8
      best source-country similarity=1.000
      closest matching countries=Uzbekistan, Turkmenistan, Kyrgyzstan, Kazakhstan, Tajikistan
-  2. kalanga
+  2. khoisan
      matching countries=1
      best source-country similarity=0.198
      closest matching countries=Zimbabwe
@@ -1695,10 +1690,10 @@ Difficulty generated: medium
 Which language is listed for Nepal?
 
 OPTIONS
-1. tshiluba
+1. kikongo
 2. Nepali &lt;-- CORRECT
 3. greenlandic
-4. northern sotho
+4. southern ndebele
 
 Correct answer: Nepali
 
@@ -1710,10 +1705,10 @@ Correct answer: Nepali
 
   OPTION DIAGNOSTICS
   -------------------------------------------------------------
-  1. tshiluba
-     matching countries=1
-     best source-country similarity=0.124
-     closest matching countries=DR Congo
+  1. kikongo
+     matching countries=2
+     best source-country similarity=0.145
+     closest matching countries=Congo, DR Congo
   2. Nepali
      matching countries=1
      best source-country similarity=1.000
@@ -1722,7 +1717,7 @@ Correct answer: Nepali
      matching countries=1
      best source-country similarity=0.051
      closest matching countries=Greenland
-  4. northern sotho
+  4. southern ndebele
      matching countries=1
      best source-country similarity=0.099
      closest matching countries=South Africa
@@ -2743,7 +2738,7 @@ FINAL RESULTS
     &quot;correct_answers&quot;: 5,
     &quot;incorrect_answers&quot;: 0,
     &quot;accuracy_percentage&quot;: 100.0,
-    &quot;weighted_score&quot;: 3.3,
+    &quot;weighted_points&quot;: 3.3,
     &quot;maximum_weight&quot;: 3.3,
     &quot;weighted_percentage&quot;: 100.0,
     &quot;answers&quot;: [
@@ -2753,8 +2748,7 @@ FINAL RESULTS
             &quot;difficulty&quot;: &quot;hard&quot;,
             &quot;selected_answer&quot;: &quot;Timor-Leste&quot;,
             &quot;correct_answer&quot;: &quot;Timor-Leste&quot;,
-            &quot;is_correct&quot;: true,
-            &quot;score_weight&quot;: 0.85
+            &quot;is_correct&quot;: true
         },
         {
             &quot;question_id&quot;: 2,
@@ -2762,8 +2756,7 @@ FINAL RESULTS
             &quot;difficulty&quot;: &quot;easy&quot;,
             &quot;selected_answer&quot;: &quot;Khartoum&quot;,
             &quot;correct_answer&quot;: &quot;Khartoum&quot;,
-            &quot;is_correct&quot;: true,
-            &quot;score_weight&quot;: 0.25
+            &quot;is_correct&quot;: true
         },
         {
             &quot;question_id&quot;: 3,
@@ -2771,8 +2764,7 @@ FINAL RESULTS
             &quot;difficulty&quot;: &quot;medium&quot;,
             &quot;selected_answer&quot;: &quot;North Korea&quot;,
             &quot;correct_answer&quot;: &quot;North Korea&quot;,
-            &quot;is_correct&quot;: true,
-            &quot;score_weight&quot;: 0.5
+            &quot;is_correct&quot;: true
         },
         {
             &quot;question_id&quot;: 4,
@@ -2780,8 +2772,7 @@ FINAL RESULTS
             &quot;difficulty&quot;: &quot;hard&quot;,
             &quot;selected_answer&quot;: &quot;Panama&quot;,
             &quot;correct_answer&quot;: &quot;Panama&quot;,
-            &quot;is_correct&quot;: true,
-            &quot;score_weight&quot;: 0.85
+            &quot;is_correct&quot;: true
         },
         {
             &quot;question_id&quot;: 5,
@@ -2789,8 +2780,7 @@ FINAL RESULTS
             &quot;difficulty&quot;: &quot;hard&quot;,
             &quot;selected_answer&quot;: &quot;Cuba&quot;,
             &quot;correct_answer&quot;: &quot;Cuba&quot;,
-            &quot;is_correct&quot;: true,
-            &quot;score_weight&quot;: 0.85
+            &quot;is_correct&quot;: true
         }
     ]
 }

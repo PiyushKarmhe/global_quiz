@@ -14,8 +14,8 @@ question_id,question_type,requested_difficulty,generated_difficulty,difficulty_t
 13,country_to_currency,easy,easy,0.15,Which currency code is associated with Sweden?,SEK,kwd,pab,SEK,idr,Sweden,,{},
 14,country_to_currency,medium,medium,0.5,Which currency code is associated with Guatemala?,GTQ,zwg,czk,GTQ,wst,Guatemala,,{},
 15,country_to_currency,hard,hard,0.85,Which currency code is associated with Haiti?,HTG,srd,xof,HTG,kyd,Haiti,,{},
-16,country_to_languages,easy,easy,0.15,Which language is listed for Uzbekistan?,Russian,Russian,kalanga,estonian,moldavian,Uzbekistan,,{},
-17,country_to_languages,medium,medium,0.5,Which language is listed for Nepal?,Nepali,tshiluba,Nepali,greenlandic,northern sotho,Nepal,,{},
+16,country_to_languages,easy,easy,0.15,Which language is listed for Uzbekistan?,Russian,Russian,khoisan,estonian,moldavian,Uzbekistan,,{},
+17,country_to_languages,medium,medium,0.5,Which language is listed for Nepal?,Nepali,kikongo,Nepali,greenlandic,southern ndebele,Nepal,,{},
 18,country_to_languages,hard,hard,0.85,Which language is listed for Vietnam?,Vietnamese,Vietnamese,filipino,georgian,malay,Vietnam,,{},
 19,flag_to_country,easy,easy,0.15,Which country does this flag represent?,Kyrgyzstan,São Tomé and Príncipe,Kyrgyzstan,Palau,Ivory Coast,Kyrgyzstan,,{},https://flagcdn.com/w320/kg.png
 20,flag_to_country,medium,medium,0.5,Which country does this flag represent?,Greece,Uganda,Greece,Cape Verde,Sudan,Greece,,{},https://flagcdn.com/w320/gr.png
