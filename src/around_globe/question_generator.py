@@ -1554,10 +1554,11 @@ def generate_question(
                 "question_type": question_type,
                 "difficulty": difficulty,
                 "prompt": generated["prompt"],
-                "correct_answer": generated[
-                    "correct_answer"
-                ],
+                "correct_answer": generated["correct_answer"],
                 "options": generated["options"],
+                "target_country": str(
+                    country["country_name"]
+                ).strip(),
                 "metadata": generated.get(
                     "metadata",
                     {},

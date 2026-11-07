@@ -76,3 +76,33 @@ RAW_WORLD_BANK_FILENAME = "world_bank_data.csv"
 TEXT_REPORT_PATH = REPORTS_DIR / "question_generation_analysis.txt"
 CSV_REPORT_PATH = REPORTS_DIR / "question_generation_summary.csv"
 HTML_REPORT_PATH = REPORTS_DIR / "question_generation_report.html"
+
+# ============================================================
+# Streamlit UI Configuration
+# ============================================================
+
+# Master switch for the developer/admin debugging panel.
+#
+# False:
+#     Debug information is hidden from players.
+#
+# True:
+#     A debug panel is available during the quiz.
+SHOW_DEBUG_PANEL = False
+
+
+# Master switch for the analysis page/button.
+#
+# Keep this True so the analysis entry point is visible.
+# The actual dashboard can be expanded later.
+SHOW_ANALYSIS_PAGE = True
+
+
+# Leaderboard configuration.
+LEADERBOARD_DIR = DATA_DIR / "leaderboard"
+
+LEADERBOARD_FILENAME = "leaderboard.csv"
+
+LEADERBOARD_PATH = (
+    LEADERBOARD_DIR / LEADERBOARD_FILENAME
+)
