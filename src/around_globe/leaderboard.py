@@ -20,7 +20,6 @@ used only for player-facing rankings.
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from pathlib import Path
 
 import pandas as pd
 
@@ -138,11 +137,36 @@ def append_leaderboard_record(
     """
     Append one completed quiz to the leaderboard.
 
-    The record is validated against the expected column schema before
-    being written.
+    A session ID is unique for a quiz attempt. Therefore, if the
+    same session ID already exists, the record is not appended again.
+
+    This makes the function safe against duplicate writes caused
+    by Streamlit reruns.
     """
 
     ensure_leaderboard_exists()
+
+    existing = pd.read_csv(
+        LEADERBOARD_PATH
+    )
+
+    session_id = str(
+        record["session_id"]
+    )
+
+    # ---------------------------------------------------------------
+    # Prevent duplicate completed sessions
+    # ---------------------------------------------------------------
+
+    if (
+        not existing.empty
+        and "session_id" in existing.columns
+        and existing["session_id"]
+        .astype(str)
+        .eq(session_id)
+        .any()
+    ):
+        return
 
     dataframe = pd.DataFrame(
         [record],
@@ -163,12 +187,20 @@ def append_leaderboard_record(
 
 def load_leaderboard() -> pd.DataFrame:
     """
-    Load the leaderboard.
+    Load the complete leaderboard.
 
     Returns
     -------
     pandas.DataFrame
-        Leaderboard records sorted by weighted score descending.
+        Leaderboard records sorted by:
+
+        1. weighted percentage descending
+        2. weighted points descending
+        3. accuracy descending
+        4. completion time ascending
+
+    The returned dataframe contains the original database column
+    names plus a one-based ``rank`` column.
     """
 
     ensure_leaderboard_exists()
@@ -178,21 +210,39 @@ def load_leaderboard() -> pd.DataFrame:
     )
 
     if dataframe.empty:
-        return dataframe
-
-    dataframe["weighted_percentage"] = (
-        pd.to_numeric(
-            dataframe["weighted_percentage"],
-            errors="coerce",
+        return pd.DataFrame(
+            columns=[
+                *LEADERBOARD_COLUMNS,
+                "rank",
+            ]
         )
-    )
 
-    dataframe["accuracy_percentage"] = (
-        pd.to_numeric(
-            dataframe["accuracy_percentage"],
-            errors="coerce",
-        )
-    )
+    # ---------------------------------------------------------------
+    # Numeric conversion
+    # ---------------------------------------------------------------
+
+    numeric_columns = [
+        "quiz_seed",
+        "total_questions",
+        "correct_answers",
+        "accuracy_percentage",
+        "weighted_points",
+        "maximum_weight",
+        "weighted_percentage",
+    ]
+
+    for column in numeric_columns:
+
+        if column in dataframe.columns:
+
+            dataframe[column] = pd.to_numeric(
+                dataframe[column],
+                errors="coerce",
+            )
+
+    # ---------------------------------------------------------------
+    # Timestamp conversion
+    # ---------------------------------------------------------------
 
     dataframe["completed_at"] = pd.to_datetime(
         dataframe["completed_at"],
@@ -200,18 +250,29 @@ def load_leaderboard() -> pd.DataFrame:
         utc=True,
     )
 
+    # ---------------------------------------------------------------
+    # Sort leaderboard
+    # ---------------------------------------------------------------
+
     dataframe = dataframe.sort_values(
         by=[
             "weighted_percentage",
+            "weighted_points",
             "accuracy_percentage",
             "completed_at",
         ],
         ascending=[
             False,
             False,
+            False,
             True,
         ],
+        kind="stable",
     ).reset_index(drop=True)
+
+    # ---------------------------------------------------------------
+    # Add rank
+    # ---------------------------------------------------------------
 
     dataframe.insert(
         0,
@@ -253,7 +314,8 @@ def get_player_ranking(
 
     matches = dataframe[
         dataframe["session_id"]
-        == session_id
+        .astype(str)
+        .eq(str(session_id))
     ]
 
     if matches.empty:
@@ -278,17 +340,18 @@ def get_display_leaderboard(
     limit: int = 10,
 ) -> pd.DataFrame:
     """
-    Return a compact leaderboard for display.
+    Return a compact, player-facing leaderboard.
 
     Parameters
     ----------
     limit:
-        Maximum number of entries to return.
+        Maximum number of leaderboard entries to return.
 
     Returns
     -------
     pandas.DataFrame
-        Display-ready leaderboard.
+        Display-ready leaderboard with human-readable column names
+        and formatted percentages.
     """
 
     dataframe = load_leaderboard()
@@ -303,11 +366,31 @@ def get_display_leaderboard(
         "accuracy_percentage",
         "correct_answers",
         "total_questions",
+        "completed_at",
     ]
 
     dataframe = dataframe[
         display_columns
     ].head(limit).copy()
+
+    # ---------------------------------------------------------------
+    # Format completion timestamp
+    # ---------------------------------------------------------------
+
+    if pd.api.types.is_datetime64_any_dtype(
+        dataframe["completed_at"]
+    ):
+
+        dataframe["completed_at"] = (
+            dataframe["completed_at"]
+            .dt.strftime(
+                "%d %b %Y, %H:%M"
+            )
+        )
+
+    # ---------------------------------------------------------------
+    # Rename columns for UI
+    # ---------------------------------------------------------------
 
     dataframe = dataframe.rename(
         columns={
@@ -317,17 +400,34 @@ def get_display_leaderboard(
             "accuracy_percentage": "Accuracy",
             "correct_answers": "Correct",
             "total_questions": "Questions",
+            "completed_at": "Completed",
         }
     )
 
+    # ---------------------------------------------------------------
+    # Format percentages
+    # ---------------------------------------------------------------
+
     dataframe["Weighted Score"] = (
         dataframe["Weighted Score"]
-        .map(lambda value: f"{value:.1f}%")
+        .map(
+            lambda value: (
+                f"{value:.1f}%"
+                if pd.notna(value)
+                else "—"
+            )
+        )
     )
 
     dataframe["Accuracy"] = (
         dataframe["Accuracy"]
-        .map(lambda value: f"{value:.1f}%")
+        .map(
+            lambda value: (
+                f"{value:.1f}%"
+                if pd.notna(value)
+                else "—"
+            )
+        )
     )
 
     return dataframe

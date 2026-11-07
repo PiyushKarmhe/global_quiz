@@ -88,15 +88,17 @@ HTML_REPORT_PATH = REPORTS_DIR / "question_generation_report.html"
 #
 # True:
 #     A debug panel is available during the quiz.
-SHOW_DEBUG_PANEL = False
+ENABLE_DEBUG_PANEL = True
 
 
 # Master switch for the analysis page/button.
 #
 # Keep this True so the analysis entry point is visible.
 # The actual dashboard can be expanded later.
-SHOW_ANALYSIS_PAGE = True
+ENABLE_ANALYSIS = True
 
+# Enable leaderboard functionality.
+ENABLE_LEADERBOARD = True
 
 # Leaderboard configuration.
 LEADERBOARD_DIR = DATA_DIR / "leaderboard"
