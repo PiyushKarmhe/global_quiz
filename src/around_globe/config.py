@@ -108,3 +108,18 @@ LEADERBOARD_FILENAME = "leaderboard.csv"
 LEADERBOARD_PATH = (
     LEADERBOARD_DIR / LEADERBOARD_FILENAME
 )
+
+# ============================================================
+# Empirical player-response data
+# ============================================================
+
+EMPIRICAL_DATA_DIR = (
+    PROJECT_ROOT
+    / "data"
+    / "empirical"
+)
+
+EMPIRICAL_RESPONSES_PATH = (
+    EMPIRICAL_DATA_DIR
+    / "quiz_responses.csv"
+)

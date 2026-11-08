@@ -18,6 +18,16 @@ Quiz logic remains in quiz_engine.py.
 Scoring remains in scoring.py.
 Empirical logging remains in empirical_logging.py.
 Leaderboard management remains in leaderboard.py.
+
+Important data architecture:
+    One row in quiz_responses.csv represents one answered question.
+
+The empirical logging layer stores both:
+    1. Question-generation metadata
+    2. Player-response metadata
+
+This allows the empirical dataset to be used as the single source
+for later statistical and human-performance analysis.
 """
 
 from __future__ import annotations
@@ -173,30 +183,51 @@ def initialise_session() -> None:
     """
 
     defaults = {
-        # Quiz state
+        # -------------------------------------------------------------
+        # Quiz lifecycle
+        # -------------------------------------------------------------
         "quiz_started": False,
         "quiz_finished": False,
+
+        # -------------------------------------------------------------
+        # Player/session identity
+        # -------------------------------------------------------------
         "player_name": "",
         "quiz_seed": None,
         "session_id": None,
+
+        # -------------------------------------------------------------
+        # Active quiz object
+        # -------------------------------------------------------------
         "quiz_session": None,
 
-        # Timing
+        # -------------------------------------------------------------
+        # Question timing
+        # -------------------------------------------------------------
         "question_shown_at": None,
-        "last_response_time": None,
 
+        # -------------------------------------------------------------
+        # Immutable question snapshot
+        #
+        # Kept available during the answer lifecycle so that the
+        # exact question shown to the player can be logged.
+        # -------------------------------------------------------------
+        "question_logging_snapshot": None,
+
+        # -------------------------------------------------------------
         # Answer-feedback state
+        # -------------------------------------------------------------
         "answer_submitted": False,
         "last_answer_result": None,
+        "last_question": None,
         "last_answer_question": None,
+        "last_response_time": None,
 
-        # Leaderboard state
+        # -------------------------------------------------------------
+        # Leaderboard / navigation
+        # -------------------------------------------------------------
         "leaderboard_saved": False,
-
-        # Navigation
         "current_page": "home",
-
-        # Optional pages
         "show_leaderboard": False,
         "show_analysis": False,
     }
@@ -214,9 +245,20 @@ def initialise_session() -> None:
 def load_master_dataset() -> pd.DataFrame:
     """
     Load the processed country master dataset.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Processed country-level master dataset.
+
+    Raises
+    ------
+    FileNotFoundError
+        If the processed master dataset does not exist.
     """
 
     if not MASTER_DATASET_PATH.exists():
+
         raise FileNotFoundError(
             f"Master dataset not found: "
             f"{MASTER_DATASET_PATH}"
@@ -237,9 +279,25 @@ def start_quiz(
 ) -> None:
     """
     Create and initialise a new quiz session.
+
+    Parameters
+    ----------
+    player_name:
+        Name entered by the player.
+
+    question_count:
+        Number of questions to generate.
     """
 
+    # ---------------------------------------------------------------
+    # Load source dataset
+    # ---------------------------------------------------------------
+
     df = load_master_dataset()
+
+    # ---------------------------------------------------------------
+    # Create reproducible quiz seed
+    # ---------------------------------------------------------------
 
     quiz_seed = create_quiz_seed()
 
@@ -247,19 +305,35 @@ def start_quiz(
         quiz_seed
     )
 
+    # ---------------------------------------------------------------
+    # Generate questions
+    # ---------------------------------------------------------------
+
     questions = generate_questions(
         df=df,
         n_questions=question_count,
         rng=rng,
     )
 
+    # ---------------------------------------------------------------
+    # Create unique session ID
+    # ---------------------------------------------------------------
+
     session_id = create_session_id()
+
+    # ---------------------------------------------------------------
+    # Create quiz engine
+    # ---------------------------------------------------------------
 
     quiz_session = QuizSession(
         questions=questions,
         session_id=session_id,
         quiz_seed=quiz_seed,
     )
+
+    # ---------------------------------------------------------------
+    # Store player/session information
+    # ---------------------------------------------------------------
 
     st.session_state.player_name = (
         player_name.strip()
@@ -277,25 +351,51 @@ def start_quiz(
         quiz_session
     )
 
+    # ---------------------------------------------------------------
+    # Quiz lifecycle state
+    # ---------------------------------------------------------------
+
     st.session_state.quiz_started = True
     st.session_state.quiz_finished = False
 
-    # Reset feedback state.
+    # ---------------------------------------------------------------
+    # Reset answer-feedback state
+    # ---------------------------------------------------------------
+
     st.session_state.answer_submitted = False
     st.session_state.last_answer_result = None
+    st.session_state.last_question = None
     st.session_state.last_answer_question = None
     st.session_state.last_response_time = None
 
-    # Reset leaderboard state.
+    # ---------------------------------------------------------------
+    # Reset leaderboard state
+    # ---------------------------------------------------------------
+
     st.session_state.leaderboard_saved = False
 
-    # Reset question timing.
+    # ---------------------------------------------------------------
+    # Reset question timing
+    # ---------------------------------------------------------------
+
     st.session_state.question_shown_at = None
 
-    # Enter quiz page.
+    # ---------------------------------------------------------------
+    # Reset question snapshot
+    # ---------------------------------------------------------------
+
+    st.session_state.question_logging_snapshot = None
+
+    # ---------------------------------------------------------------
+    # Enter quiz page
+    # ---------------------------------------------------------------
+
     st.session_state.current_page = "quiz"
 
-    # Clear optional page state.
+    # ---------------------------------------------------------------
+    # Clear optional page state
+    # ---------------------------------------------------------------
+
     st.session_state.show_leaderboard = False
     st.session_state.show_analysis = False
 
@@ -413,6 +513,7 @@ def display_leaderboard() -> None:
     Display the global completed-quiz leaderboard.
 
     Each row represents one completed quiz session.
+
     The leaderboard is ranked primarily by weighted percentage,
     followed by weighted points and accuracy.
     """
@@ -431,7 +532,10 @@ def display_leaderboard() -> None:
         unsafe_allow_html=True,
     )
 
-    # Load the raw leaderboard for statistics.
+    # ---------------------------------------------------------------
+    # Load raw leaderboard
+    # ---------------------------------------------------------------
+
     raw_leaderboard = load_leaderboard()
 
     if raw_leaderboard.empty:
@@ -554,6 +658,7 @@ def display_leaderboard() -> None:
 
         st.rerun()
 
+
 # ---------------------------------------------------------------------
 # Analysis
 # ---------------------------------------------------------------------
@@ -563,6 +668,10 @@ def display_analysis() -> None:
     Display the analysis dashboard entry point.
 
     The detailed dashboard will be added later.
+
+    The future analysis dashboard will use
+    data/empirical/quiz_responses.csv as its primary
+    data source.
     """
 
     st.markdown(
@@ -599,8 +708,10 @@ def display_analysis() -> None:
         - Question-type performance
         - Algorithmic similarity vs. human difficulty
         - Difficulty calibration
+        - Target-country sensitivity
         - Player performance
         - Weighted scoring analysis
+        - Ranking-question difficulty
         """
     )
 
@@ -830,6 +941,14 @@ def display_debug_panel(
                 "Target similarity",
             ),
             (
+                "difficulty_target_similarity",
+                "Difficulty target similarity",
+            ),
+            (
+                "similarity_calibration_tolerance",
+                "Calibration tolerance",
+            ),
+            (
                 "fixed_target",
                 "Fixed target",
             ),
@@ -842,12 +961,24 @@ def display_debug_panel(
                 "Candidate count",
             ),
             (
+                "candidate_pool_size",
+                "Candidate pool size",
+            ),
+            (
                 "numeric_column",
                 "Numeric column",
             ),
             (
                 "excluded_features",
                 "Excluded features",
+            ),
+            (
+                "calibration_method",
+                "Calibration method",
+            ),
+            (
+                "calibration_method_exposed_by_generator",
+                "Calibration method exposed",
             ),
         ]
 
@@ -882,6 +1013,7 @@ def display_answer_feedback() -> None:
     Display feedback for the submitted question.
 
     Feedback is displayed before the next question.
+
     For the final question, feedback is displayed before
     the final-results screen.
     """
@@ -1048,6 +1180,10 @@ def display_answer_feedback() -> None:
             )
 
             st.session_state.question_shown_at = (
+                None
+            )
+
+            st.session_state.question_logging_snapshot = (
                 None
             )
 
@@ -1318,6 +1454,13 @@ def display_results() -> None:
 def display_question() -> None:
     """
     Display the current question and handle answer submission.
+
+    The complete generated question object is passed to
+    build_empirical_record() when the answer is submitted.
+
+    This is important because the empirical dataset must preserve
+    question-generation information together with player-response
+    information.
     """
 
     quiz_session: QuizSession = (
@@ -1441,6 +1584,18 @@ def display_question() -> None:
             datetime.now(timezone.utc)
         )
 
+        # -----------------------------------------------------------
+        # Preserve the exact question shown to the player.
+        #
+        # This snapshot is not required for the current answer flow,
+        # but provides an explicit immutable reference for empirical
+        # logging during the current question lifecycle.
+        # -----------------------------------------------------------
+
+        st.session_state.question_logging_snapshot = (
+            question.copy()
+        )
+
     # ---------------------------------------------------------------
     # Answer
     # ---------------------------------------------------------------
@@ -1495,7 +1650,7 @@ def display_question() -> None:
     )
 
     # ---------------------------------------------------------------
-    # Submit to quiz engine
+    # Submit answer to quiz engine
     # ---------------------------------------------------------------
 
     answer_result = (
@@ -1506,6 +1661,28 @@ def display_question() -> None:
 
     # ---------------------------------------------------------------
     # Build empirical record
+    # ---------------------------------------------------------------
+    #
+    # IMPORTANT:
+    #
+    # The complete question object is passed here rather than only
+    # the answer result.
+    #
+    # build_empirical_record() is responsible for extracting:
+    #
+    #   - question identity
+    #   - question type
+    #   - requested/generated difficulty
+    #   - target similarity
+    #   - target-country information
+    #   - option similarities
+    #   - ranking diagnostics
+    #   - calibration diagnostics
+    #   - generation metadata
+    #   - player response information
+    #
+    # This keeps the Streamlit layer independent from the exact
+    # empirical CSV schema.
     # ---------------------------------------------------------------
 
     empirical_record = (
@@ -1519,7 +1696,10 @@ def display_question() -> None:
             quiz_seed=(
                 st.session_state.quiz_seed
             ),
-            question=question,
+            question=(
+                st.session_state.question_logging_snapshot
+                or question
+            ),
             question_number=(
                 question_number
             ),
@@ -1540,6 +1720,11 @@ def display_question() -> None:
 
     # ---------------------------------------------------------------
     # Persist empirical record immediately
+    # ---------------------------------------------------------------
+    #
+    # The record is written immediately after the answer is submitted.
+    # This means a later browser refresh or session interruption does
+    # not lose already completed question-level observations.
     # ---------------------------------------------------------------
 
     append_empirical_record(
@@ -1565,10 +1750,12 @@ def display_question() -> None:
     # ---------------------------------------------------------------
     #
     # This is deliberately done only once.
+    #
     # Streamlit reruns the script frequently, so the flag prevents
     # the same completed session from being appended repeatedly.
     #
     # The final feedback screen is still shown before the results page.
+    # ---------------------------------------------------------------
 
     if (
         answer_result["quiz_finished"]

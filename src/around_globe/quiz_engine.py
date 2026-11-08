@@ -150,6 +150,32 @@ class QuizSession:
                 {},
             ).copy(),
         }
+    
+    def get_current_question_for_logging(self):
+        """
+        Return the complete internal question object for empirical logging.
+
+        This method is intended for the application logging layer only.
+        The normal presentation method deliberately exposes only safe
+        metadata.
+        """
+
+        if self.is_finished:
+            return None
+
+        question = self.questions[self.current_index]
+
+        return {
+            "question_id": question["question_id"],
+            "question_type": question["question_type"],
+            "difficulty": question["difficulty"],
+            "prompt": question["prompt"],
+            "options": question["options"].copy(),
+            "correct_answer": question["correct_answer"],
+            "metadata": dict(
+                question.get("metadata", {})
+            ),
+        }
 
     # ------------------------------------------------------------------
     # Answer submission
