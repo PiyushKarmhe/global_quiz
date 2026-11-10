@@ -1715,6 +1715,12 @@ def display_question() -> None:
             is_correct=(
                 answer_result["is_correct"]
             ),
+            difficulty_weight=(
+                answer_result["difficulty_weight"]
+            ),
+            weighted_points=(
+                answer_result["weighted_points"]
+            ),
         )
     )
 

@@ -270,9 +270,7 @@ class QuizSession:
             "correct_answer": correct_answer,
             "is_correct": is_correct,
             "difficulty_weight": (
-                weighted_points
-                if is_correct
-                else self._get_difficulty_weight(
+                self._get_difficulty_weight(
                     difficulty
                 )
             ),
