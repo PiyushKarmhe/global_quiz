@@ -1,13 +1,24 @@
-"""Similarity target calibration analysis."""
+"""
+Similarity target calibration analysis.
+"""
 
 from __future__ import annotations
 
+import pandas as pd
 import streamlit as st
 
 from around_globe.analysis import (
     get_calibration_overall,
     get_calibration_results,
     load_statistical_dataset,
+)
+from around_globe.ui.components.charts import (
+    COLORS,
+    DIFFICULTY_COLORS,
+    display_bar_chart,
+    display_donut_chart,
+    display_line_chart,
+    display_scatter_chart,
 )
 from around_globe.ui.components.metrics import display_metric_row
 from around_globe.ui.components.tables import display_dataframe
@@ -42,6 +53,10 @@ def render() -> None:
     overall = get_calibration_overall(df)
     results = get_calibration_results(df)
 
+    # ------------------------------------------------------------------
+    # Summary metrics
+    # ------------------------------------------------------------------
+
     display_metric_row(
         [
             (
@@ -62,6 +77,41 @@ def render() -> None:
             ),
         ]
     )
+
+    # ------------------------------------------------------------------
+    # Achievement donut
+    # ------------------------------------------------------------------
+
+    achievement_chart = pd.DataFrame(
+        {
+            "Status": [
+                "Within ±0.10",
+                "Outside ±0.10",
+            ],
+            "Questions": [
+                overall["achieved_questions"],
+                (
+                    overall["valid_questions"]
+                    - overall["achieved_questions"]
+                ),
+            ],
+        }
+    )
+
+    display_donut_chart(
+        achievement_chart,
+        names="Status",
+        values="Questions",
+        title="Similarity-target achievement",
+        color_map={
+            "Within ±0.10": COLORS["green"],
+            "Outside ±0.10": COLORS["vermillion"],
+        },
+    )
+
+    # ------------------------------------------------------------------
+    # Observed vs target
+    # ------------------------------------------------------------------
 
     st.subheader("Observed vs intended targets")
 
@@ -98,6 +148,215 @@ def render() -> None:
             ),
         },
     )
+
+    # ------------------------------------------------------------------
+    # Chart 1: observed vs target
+    # ------------------------------------------------------------------
+
+    target_chart = results[
+        [
+            "question_type",
+            "requested_difficulty",
+            "observed_mean",
+            "target_similarity",
+        ]
+    ].copy()
+
+    target_long = target_chart.melt(
+        id_vars=[
+            "question_type",
+            "requested_difficulty",
+        ],
+        value_vars=[
+            "observed_mean",
+            "target_similarity",
+        ],
+        var_name="measure",
+        value_name="similarity",
+    )
+
+    target_long["measure"] = target_long[
+        "measure"
+    ].map(
+        {
+            "observed_mean": "Observed",
+            "target_similarity": "Target",
+        }
+    )
+
+    display_bar_chart(
+        target_long,
+        x="question_type",
+        y="similarity",
+        color="measure",
+        title="Observed similarity vs intended target",
+        x_label="Question type",
+        y_label="Similarity",
+        color_map={
+            "Observed": COLORS["blue"],
+            "Target": COLORS["orange"],
+        },
+        hover_data=[
+            "question_type",
+            "requested_difficulty",
+            "measure",
+            "similarity",
+        ],
+        height=620,
+    )
+
+    # ------------------------------------------------------------------
+    # Chart 2: calibration error
+    # ------------------------------------------------------------------
+
+    error_chart = results[
+        [
+            "question_type",
+            "requested_difficulty",
+            "mean_error",
+        ]
+    ].copy()
+
+    error_chart["direction"] = error_chart[
+        "mean_error"
+    ].apply(
+        lambda value: (
+            "Below target"
+            if value < 0
+            else "At/above target"
+        )
+    )
+
+    display_bar_chart(
+        error_chart,
+        x="question_type",
+        y="mean_error",
+        color="direction",
+        title="Calibration error",
+        x_label="Question type",
+        y_label="Observed − target similarity",
+        color_map={
+            "Below target": COLORS["vermillion"],
+            "At/above target": COLORS["green"],
+        },
+        hover_data=[
+            "question_type",
+            "requested_difficulty",
+            "mean_error",
+        ],
+        height=600,
+    )
+
+    st.caption(
+        """
+        Negative values indicate that observed similarity is below
+        the intended target. The larger the negative value, the greater
+        the under-calibration.
+        """
+    )
+
+    # ------------------------------------------------------------------
+    # Chart 3: target vs observed scatter
+    # ------------------------------------------------------------------
+
+    scatter_data = results[
+        [
+            "question_type",
+            "requested_difficulty",
+            "observed_mean",
+            "target_similarity",
+            "mean_error",
+        ]
+    ].copy()
+
+    display_scatter_chart(
+        scatter_data,
+        x="target_similarity",
+        y="observed_mean",
+        color="requested_difficulty",
+        symbol="requested_difficulty",
+        color_map=DIFFICULTY_COLORS,
+        title="Calibration: target vs observed similarity",
+        x_label="Intended target similarity",
+        y_label="Observed mean similarity",
+        hover_data=[
+            "question_type",
+            "requested_difficulty",
+            "target_similarity",
+            "observed_mean",
+            "mean_error",
+        ],
+        height=560,
+    )
+
+    st.caption(
+        """
+        Perfect calibration would place observations on the
+        diagonal target = observed line. Points below the ideal
+        relationship indicate under-calibration.
+        """
+    )
+
+    # ------------------------------------------------------------------
+    # Chart 4: difficulty-level calibration
+    # ------------------------------------------------------------------
+
+    difficulty_summary = (
+        results
+        .groupby("requested_difficulty")
+        .agg(
+            observed_mean=("observed_mean", "mean"),
+            target_similarity=(
+                "target_similarity",
+                "mean",
+            ),
+        )
+        .reset_index()
+    )
+
+    difficulty_long = difficulty_summary.melt(
+        id_vars="requested_difficulty",
+        value_vars=[
+            "observed_mean",
+            "target_similarity",
+        ],
+        var_name="measure",
+        value_name="similarity",
+    )
+
+    difficulty_long["measure"] = (
+        difficulty_long["measure"]
+        .map(
+            {
+                "observed_mean": "Observed",
+                "target_similarity": "Target",
+            }
+        )
+    )
+
+    display_line_chart(
+        difficulty_long,
+        x="requested_difficulty",
+        y="similarity",
+        color="measure",
+        title="Calibration across difficulty levels",
+        x_label="Difficulty",
+        y_label="Similarity",
+        color_map={
+            "Observed": COLORS["blue"],
+            "Target": COLORS["orange"],
+        },
+        hover_data=[
+            "requested_difficulty",
+            "measure",
+            "similarity",
+        ],
+        height=500,
+    )
+
+    # ------------------------------------------------------------------
+    # Interpretation
+    # ------------------------------------------------------------------
 
     st.subheader("Interpretation")
 

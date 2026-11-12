@@ -10,7 +10,10 @@ from around_globe.analysis import (
 )
 from around_globe.config import EMPIRICAL_RESPONSES_PATH
 from around_globe.ui.components.tables import display_dataframe
-
+from around_globe.ui.components.charts import (
+    display_bar_chart,
+    display_scatter_chart,
+)
 
 def render() -> None:
     """Render empirical item analysis."""
@@ -70,6 +73,42 @@ def render() -> None:
                 format="%.2f s",
             ),
         },
+    )
+
+    lowest_items = (
+        items
+        .sort_values("accuracy")
+        .head(25)
+        .copy()
+    )
+
+    display_bar_chart(
+        lowest_items,
+        x="question_type",
+        y="accuracy",
+        title="25 questions with the lowest observed accuracy",
+        x_label="Question Type",
+        y_label="Accuracy",
+        hover_data=[
+            "question_type",
+            "accuracy",
+        ],
+        height=650,
+    )
+
+    display_scatter_chart(
+        items,
+        x="mean_response_time",
+        y="accuracy",
+        title="Item accuracy vs response time",
+        x_label="Mean response time (seconds)",
+        y_label="Observed accuracy",
+        hover_data=[
+            "question_id",
+            "accuracy",
+            "mean_response_time",
+        ],
+        height=550,
     )
 
     st.caption(

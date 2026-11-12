@@ -13,6 +13,16 @@ from around_globe.analysis import (
 )
 from around_globe.ui.components.tables import display_dataframe
 
+import pandas as pd
+
+from around_globe.ui.components.charts import (
+    COLORS,
+    DIFFICULTY_COLORS,
+    display_box_plot,
+    display_difficulty_bar_chart,
+    display_heatmap,
+    display_bar_chart,
+)
 
 def render() -> None:
     """Render similarity-based difficulty analysis."""
@@ -75,6 +85,36 @@ def render() -> None:
         ].sum()
     )
 
+    ordering_chart = ordering.melt(
+        id_vars=["question_type"],
+        value_vars=[
+            "easy_mean",
+            "medium_mean",
+            "hard_mean",
+        ],
+        var_name="difficulty",
+        value_name="mean_similarity",
+    )
+
+    ordering_chart["requested_difficulty"] = (
+        ordering_chart["difficulty"]
+        .str.replace("_mean", "", regex=False)
+    )
+
+    display_difficulty_bar_chart(
+        ordering_chart,
+        x="question_type",
+        y="mean_similarity",
+        title="Observed distractor similarity by difficulty",
+        y_label="Mean distractor similarity",
+        hover_data=[
+            "question_type",
+            "requested_difficulty",
+            "mean_similarity",
+        ],
+        height=560,
+    )
+
     if successful == len(ordering):
         st.success(
             f"All {successful} similarity-based question types "
@@ -100,6 +140,58 @@ def render() -> None:
                 format="%.3f",
             ),
         },
+    )
+
+    heatmap_data = descriptive[
+        [
+            "question_type",
+            "requested_difficulty",
+            "mean",
+        ]
+    ].copy()
+
+    display_heatmap(
+        heatmap_data,
+        x="requested_difficulty",
+        y="question_type",
+        value="mean",
+        title="Mean distractor similarity heatmap",
+        x_label="Difficulty",
+        y_label="Question type",
+        value_format=".3f",
+        height=560,
+    )
+
+    similarity_distribution = df[
+        [
+            "question_type",
+            "requested_difficulty",
+            "mean_distractor_similarity",
+        ]
+    ].dropna()
+
+    display_box_plot(
+        similarity_distribution,
+        x="requested_difficulty",
+        y="mean_distractor_similarity",
+        color="requested_difficulty",
+        color_map=DIFFICULTY_COLORS,
+        title="Distribution of distractor similarity",
+        x_label="Difficulty",
+        y_label="Mean distractor similarity",
+        height=520,
+    )
+
+    display_box_plot(
+        similarity_distribution,
+        x="question_type",
+        y="mean_distractor_similarity",
+        color="requested_difficulty",
+        color_map=DIFFICULTY_COLORS,
+        title="Similarity distributions by question type",
+        x_label="Question type",
+        y_label="Mean distractor similarity",
+        height=620,
     )
 
     st.subheader("Omnibus statistical tests")
@@ -131,6 +223,33 @@ def render() -> None:
                 format="%.3f",
             ),
         },
+    )
+
+    pvalue_plot = omnibus[
+        [
+            "question_type",
+            "p_value_fdr",
+        ]
+    ].copy()
+
+    pvalue_plot["minus_log10_p"] = (
+        -pvalue_plot["p_value_fdr"]
+        .clip(lower=1e-300)
+        .apply(__import__("math").log10)
+    )
+
+    display_bar_chart(
+        pvalue_plot,
+        x="question_type",
+        y="minus_log10_p",
+        title="Evidence against the null hypothesis",
+        x_label="Question type",
+        y_label="−log₁₀(FDR-adjusted p-value)",
+        hover_data=[
+            "question_type",
+            "p_value_fdr",
+        ],
+        height=520,
     )
 
     st.info(
@@ -170,6 +289,50 @@ def render() -> None:
                 format="%.3f",
             ),
         },
+    )
+    
+    effect_sizes = omnibus[
+        [
+            "question_type",
+            "eta_squared",
+            "omega_squared",
+            "epsilon_squared",
+        ]
+    ].melt(
+        id_vars="question_type",
+        var_name="effect_size",
+        value_name="value",
+    )
+
+    effect_sizes["effect_size"] = effect_sizes[
+        "effect_size"
+    ].map(
+        {
+            "eta_squared": "η²",
+            "omega_squared": "ω²",
+            "epsilon_squared": "ε²",
+        }
+    )
+
+    display_bar_chart(
+        effect_sizes,
+        x="question_type",
+        y="value",
+        color="effect_size",
+        title="Effect sizes of difficulty differences",
+        x_label="Question type",
+        y_label="Effect size",
+        color_map={
+            "η²": COLORS["blue"],
+            "ω²": COLORS["orange"],
+            "ε²": COLORS["green"],
+        },
+        hover_data=[
+            "question_type",
+            "effect_size",
+            "value",
+        ],
+        height=560,
     )
 
     st.subheader("Post-hoc comparisons")

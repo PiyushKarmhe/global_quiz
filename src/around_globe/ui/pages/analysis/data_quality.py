@@ -13,6 +13,13 @@ from around_globe.analysis import (
 from around_globe.ui.components.metrics import display_metric_row
 from around_globe.ui.components.tables import display_dataframe
 
+from around_globe.ui.components.charts import (
+    COLORS,
+    display_bar_chart,
+    display_donut_chart,
+    display_heatmap,
+)
+
 def render() -> None:
     """Render generated dataset quality diagnostics."""
 
@@ -100,6 +107,22 @@ def render() -> None:
         hide_index=True,
     )
 
+    st.subheader("Question distribution")
+
+    cell_counts = get_cell_counts(df)
+
+    display_heatmap(
+        cell_counts,
+        x="requested_difficulty",
+        y="question_type",
+        value="n",
+        title="Questions per question-type × difficulty cell",
+        x_label="Requested difficulty",
+        y_label="Question type",
+        value_format=".0f",
+        height=600,
+    )
+
     st.subheader("Target-country resolution")
 
     display_metric_row(
@@ -117,6 +140,30 @@ def render() -> None:
                 f"{summary['target_resolution_rate']:.2%}",
             ),
         ]
+    )
+
+    resolution_chart = pd.DataFrame(
+        {
+            "Status": [
+                "Resolved",
+                "Unresolved",
+            ],
+            "Questions": [
+                summary["resolved_targets"],
+                summary["unresolved_targets"],
+            ],
+        }
+    )
+
+    display_donut_chart(
+        resolution_chart,
+        names="Status",
+        values="Questions",
+        title="Target-country resolution",
+        color_map={
+            "Resolved": COLORS["green"],
+            "Unresolved": COLORS["vermillion"],
+        },
     )
 
     if summary["unresolved_targets"] > 0:

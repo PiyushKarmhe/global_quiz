@@ -19,6 +19,12 @@ from around_globe.config import (
     ENABLE_LEADERBOARD,
 )
 
+from around_globe.ui.components.charts import (
+    display_bar_chart,
+    display_donut_chart,
+    COLORS,
+)
+
 def render() -> None:
     """Render the analysis overview."""
 
@@ -55,6 +61,26 @@ def render() -> None:
         ]
     )
 
+    st.subheader("Dataset composition")
+
+    question_type_counts = (
+        df.groupby("question_type")
+        .size()
+        .reset_index(name="questions")
+        .sort_values("questions", ascending=False)
+    )
+
+    display_bar_chart(
+        question_type_counts,
+        x="question_type",
+        y="questions",
+        title="Generated questions by question type",
+        x_label="Question type",
+        y_label="Number of questions",
+        hover_data=["questions"],
+        height=500,
+    )
+
     st.divider()
 
     st.subheader("Algorithmic difficulty")
@@ -82,6 +108,58 @@ def render() -> None:
                 f"{overview['ranking_significant_total']}",
             ),
         ]
+    )
+
+    st.subheader("Algorithmic validation at a glance")
+
+    validation_df = pd.DataFrame(
+        {
+            "Validation": [
+                "Similarity ordering",
+                "Similarity significance",
+                "Ranking ordering",
+                "Ranking significance",
+            ],
+            "Successful": [
+                overview["similarity_ordering_success"],
+                overview["similarity_significant_fdr"],
+                overview["ranking_ordering_success"],
+                overview["ranking_significant_fdr"],
+            ],
+            "Total": [
+                overview["similarity_ordering_total"],
+                overview["similarity_significant_total"],
+                overview["ranking_ordering_total"],
+                overview["ranking_significant_total"],
+            ],
+        }
+    )
+
+    validation_df["Failed"] = (
+        validation_df["Total"]
+        - validation_df["Successful"]
+    )
+
+    validation_long = validation_df.melt(
+        id_vars="Validation",
+        value_vars=["Successful", "Failed"],
+        var_name="Status",
+        value_name="Count",
+    )
+
+    display_bar_chart(
+        validation_long,
+        x="Validation",
+        y="Count",
+        color="Status",
+        title="Algorithmic validation results",
+        x_label="Validation criterion",
+        y_label="Number of question types",
+        color_map={
+            "Successful": COLORS["green"],
+            "Failed": COLORS["vermillion"],
+        },
+        height=450,
     )
 
     st.markdown(
@@ -126,6 +204,33 @@ def render() -> None:
         ]
     )
 
+    calibration_chart = pd.DataFrame(
+        {
+            "Status": [
+                "Within ±0.10 target",
+                "Outside ±0.10 target",
+            ],
+            "Questions": [
+                calibration["achieved_questions"],
+                (
+                    calibration["valid_questions"]
+                    - calibration["achieved_questions"]
+                ),
+            ],
+        }
+    )
+
+    display_donut_chart(
+        calibration_chart,
+        names="Status",
+        values="Questions",
+        title="Similarity-target achievement",
+        color_map={
+            "Within ±0.10 target": COLORS["green"],
+            "Outside ±0.10 target": COLORS["vermillion"],
+        },
+    )
+
     st.info(
         """
         The generator successfully creates relative difficulty
@@ -167,47 +272,3 @@ def render() -> None:
         ),
         hide_index=True,
     )
-
-    st.subheader(
-        "Explore"
-    )
-
-    nav_col1, nav_col2 = st.columns(2)
-
-    with nav_col1:
-
-        if ENABLE_LEADERBOARD:
-
-            if st.button(
-                "🏆 Leaderboard",
-                width="stretch",
-            ):
-
-                st.session_state.current_page = (
-                    "leaderboard"
-                )
-
-                st.session_state.show_leaderboard = (
-                    True
-                )
-
-                st.rerun()
-
-    with nav_col2:
-
-        if ENABLE_ANALYSIS:
-
-            if st.button(
-                "📊 Analysis",
-                width="stretch",
-            ):
-
-                st.session_state.current_page = (
-                    "analysis"
-                )
-
-                st.session_state.show_analysis = (
-                    True
-                )
-
-                st.rerun()

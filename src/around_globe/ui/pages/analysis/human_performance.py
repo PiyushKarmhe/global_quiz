@@ -12,7 +12,14 @@ from around_globe.analysis import (
 from around_globe.config import EMPIRICAL_RESPONSES_PATH
 from around_globe.ui.components.metrics import display_metric_row
 from around_globe.ui.components.tables import display_dataframe
-
+from around_globe.ui.components.charts import (
+    COLORS,
+    DIFFICULTY_COLORS,
+    display_box_plot,
+    display_difficulty_bar_chart,
+    display_heatmap,
+    display_bar_chart,
+)
 
 def render() -> None:
     """Render human-player performance analysis."""
@@ -101,6 +108,46 @@ def render() -> None:
         },
     )
 
+    display_bar_chart(
+        difficulty_results,
+        x="difficulty",
+        y="accuracy",
+        color="difficulty",
+        title="Human accuracy by difficulty",
+        x_label="Difficulty",
+        y_label="Accuracy",
+        color_map=DIFFICULTY_COLORS,
+        hover_data=[
+            "difficulty",
+            "accuracy",
+        ],
+    )
+
+    display_bar_chart(
+        difficulty_results,
+        x="difficulty",
+        y="mean_response_time",
+        color="difficulty",
+        title="Response-time distribution by difficulty",
+        x_label="Difficulty",
+        y_label="Mean Response time (seconds)",
+        color_map=DIFFICULTY_COLORS,
+        hover_data=[
+            "difficulty",
+            "mean_response_time",
+        ],
+    )
+
+    # display_box_plot(
+    #     difficulty_results,
+    #     x="question_type",
+    #     y="response_time",
+    #     title="Response-time distribution by question type",
+    #     x_label="Question type",
+    #     y_label="Response time (seconds)",
+    #     height=600,
+    # )
+
     st.subheader("Performance by question type")
 
     question_type_results = (
@@ -126,6 +173,36 @@ def render() -> None:
                 format="%.2f s",
             ),
         },
+    )
+
+    display_bar_chart(
+        question_type_results,
+        x="question_type",
+        y="accuracy",
+        color="accuracy",
+        title="Human accuracy by question type",
+        x_label="Question type",
+        y_label="Accuracy",
+        hover_data=[
+            "question_type",
+            "accuracy",
+        ],
+        height=600,
+    )
+
+    display_bar_chart(
+        question_type_results,
+        x="question_type",
+        y="mean_response_time",
+        color="question_type",
+        title="Response-time distribution by Question Type",
+        x_label="Question Type",
+        y_label="Mean Response time (seconds)",
+        height=600,
+        hover_data=[
+            "question_type",
+            "mean_response_time",
+        ],
     )
 
     st.warning(
