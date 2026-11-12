@@ -6,6 +6,25 @@ from __future__ import annotations
 
 import streamlit as st
 
+from around_globe.ui.styles import (
+    apply_styles,
+)
+
+def configure_page() -> None:
+    """
+    Configure the global Streamlit page settings.
+
+    This should be called once at the beginning of the application.
+    """
+    apply_styles()
+
+    st.set_page_config(
+        page_title="Around the Globe Quiz",
+        page_icon="🌍",
+        layout="centered",
+        initial_sidebar_state="collapsed",
+    )
+
 
 def display_header() -> None:
     """
@@ -82,9 +101,7 @@ def display_back_button(
         width="stretch",
     ):
 
-        st.session_state.current_page = (
-            target_page
-        )
+        st.session_state.current_page = target_page
 
         st.session_state.show_leaderboard = (
             target_page == "leaderboard"

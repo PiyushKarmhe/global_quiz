@@ -8,9 +8,11 @@ from collections.abc import Callable
 
 import streamlit as st
 
-from around_globe.ui.layout import display_page_header
-from around_globe.ui.navigation import display_navigation_buttons
-
+from around_globe.config import (
+    ENABLE_ANALYSIS,
+    ENABLE_DEBUG_PANEL,
+    ENABLE_LEADERBOARD,
+)
 
 def render_home(
     start_quiz_callback: Callable[
@@ -75,7 +77,47 @@ def render_home(
                 )
 
             st.rerun()
+    
+    st.subheader(
+        "Explore"
+    )
 
-    st.divider()
+    nav_col1, nav_col2 = st.columns(2)
 
-    display_navigation_buttons()
+    with nav_col1:
+
+        if ENABLE_LEADERBOARD:
+
+            if st.button(
+                "🏆 Leaderboard",
+                width="stretch",
+            ):
+
+                st.session_state.current_page = (
+                    "leaderboard"
+                )
+
+                st.session_state.show_leaderboard = (
+                    True
+                )
+
+                st.rerun()
+
+    with nav_col2:
+
+        if ENABLE_ANALYSIS:
+
+            if st.button(
+                "📊 Analysis",
+                width="stretch",
+            ):
+
+                st.session_state.current_page = (
+                    "analysis"
+                )
+
+                st.session_state.show_analysis = (
+                    True
+                )
+
+                st.rerun()

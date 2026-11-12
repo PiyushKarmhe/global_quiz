@@ -65,6 +65,38 @@ MASTER_DATASET_PATH = (
     / MASTER_DATASET_FILENAME
 )
 
+def initialize_session() -> None:
+    """
+    Initialise required Streamlit session-state variables.
+
+    This function is called once on every application rerun.
+    Existing values are preserved so that quiz progress is not lost.
+    """
+
+    defaults = {
+        "quiz_started": False,
+        "quiz_finished": False,
+        "player_name": "",
+        "quiz_seed": None,
+        "session_id": None,
+        "quiz_session": None,
+        "question_shown_at": None,
+        "question_logging_snapshot": None,
+        "answer_submitted": False,
+        "last_answer_result": None,
+        "last_question": None,
+        "last_answer_question": None,
+        "last_response_time": None,
+        "leaderboard_saved": False,
+        "current_page": "home",
+        "show_leaderboard": False,
+        "show_analysis": False,
+    }
+
+    for key, default_value in defaults.items():
+
+        if key not in st.session_state:
+            st.session_state[key] = default_value
 
 def load_master_dataset() -> pd.DataFrame:
     """

@@ -34,7 +34,7 @@ python -m around_globe.demo_distractors
 python -m around_globe.demo_questions
 ```
 
-##### Quiz UI Run Command
+##### Streamlit Quiz UI Run Command
 
 ```Shell
 python -m streamlit run app.py

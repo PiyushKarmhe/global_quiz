@@ -1,65 +1,64 @@
 """
-Empirical statistical analysis for the Around the Globe Quiz.
+Statistical analysis for the Around the Globe Quiz.
 
-This module uses ONLY the live empirical response dataset:
+This module contains reusable, UI-independent functions for:
 
-    data/empirical/quiz_responses.csv
+1. Algorithmic question-generation validation
+   - data quality
+   - similarity-based difficulty
+   - ranking-based difficulty
+   - calibration
+   - effect sizes
+   - multiple-testing correction
+   - post-hoc comparisons
 
-The module supports two separate analytical families:
+2. Human-response analysis
+   - descriptive performance
+   - difficulty performance
+   - question-type performance
+   - exploratory hypothesis tests
+   - item-level analysis
 
-1. Similarity-based question difficulty
-   - 7 question types
-   - Easy / Medium / Hard
-   - descriptive statistics
-   - Shapiro-Wilk
-   - Levene / Brown-Forsythe
-   - classical ANOVA or Welch ANOVA
-   - Kruskal-Wallis
-   - Holm-adjusted pairwise Welch tests
-   - Benjamini-Hochberg FDR
-   - omega-squared
-   - epsilon-squared
-   - monotonic difficulty ordering
-   - target calibration
-   - target-country sensitivity
-
-2. Ranking-question difficulty
-   - 5 ranking question types
-   - nearest-distractor log-distance
-   - descriptive statistics
-   - Shapiro-Wilk
-   - Levene / Brown-Forsythe
-   - classical ANOVA or Welch ANOVA
-   - Kruskal-Wallis
-   - Holm-adjusted pairwise Welch tests
-   - Benjamini-Hochberg FDR
-   - omega-squared
-   - monotonic difficulty ordering
-
-Human-response analysis is kept separate from algorithmic difficulty
-validation.
-
-Important:
-    The unit of observation is ONE QUESTION RESPONSE.
-    The three distractors inside a question are not treated as
-    independent observations.
+The Streamlit UI should call these functions but should not contain
+statistical logic itself.
 """
 
 from __future__ import annotations
 
-import math
-from typing import Any
+from pathlib import Path
+from typing import Iterable
 
 import numpy as np
 import pandas as pd
 from scipy import stats
-from statsmodels.stats.multitest import multipletests
-from statsmodels.stats.oneway import anova_oneway
+from statsmodels.formula.api import ols
+from statsmodels.stats import multitest
+from statsmodels.stats import anova as sm_anova
+from statsmodels.stats.proportion import proportion_confint
+import statsmodels.stats.oneway as sm_oneway
 
 
-# ============================================================
-# 1. Configuration
-# ============================================================
+# ---------------------------------------------------------------------------
+# Paths
+# ---------------------------------------------------------------------------
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+REPORTS_DIR = PROJECT_ROOT / "reports"
+
+STATISTICAL_DATASET_PATH = (
+    REPORTS_DIR / "statistical_question_dataset.csv"
+)
+
+STATISTICAL_SUMMARY_PATH = (
+    REPORTS_DIR / "statistical_question_dataset_summary.csv"
+)
+
+
+# ---------------------------------------------------------------------------
+# Constants
+# ---------------------------------------------------------------------------
+
+DIFFICULTIES = ["easy", "medium", "hard"]
 
 SIMILARITY_QUESTION_TYPES = [
     "country_to_capital",
@@ -79,1366 +78,978 @@ RANKING_QUESTION_TYPES = [
     "life_expectancy_ranking",
 ]
 
-DIFFICULTY_ORDER = [
-    "easy",
-    "medium",
-    "hard",
-]
+ALL_QUESTION_TYPES = (
+    SIMILARITY_QUESTION_TYPES + RANKING_QUESTION_TYPES
+)
 
-PRIMARY_ALPHA = 0.05
+SIMILARITY_TARGETS = {
+    "easy": 0.15,
+    "medium": 0.50,
+    "hard": 0.85,
+}
 
-
-# ============================================================
-# 2. General helpers
-# ============================================================
-
-def _valid_numeric_series(
-    dataframe: pd.DataFrame,
-    column: str,
-) -> pd.Series:
-    """Return a finite numeric Series."""
-
-    if column not in dataframe.columns:
-        return pd.Series(dtype=float)
-
-    values = pd.to_numeric(
-        dataframe[column],
-        errors="coerce",
-    )
-
-    values = values.replace(
-        [np.inf, -np.inf],
-        np.nan,
-    )
-
-    return values.dropna()
+CALIBRATION_TOLERANCE = 0.10
 
 
-def _safe_shapiro(
-    values: pd.Series,
-) -> tuple[float, float]:
-    """Run Shapiro-Wilk safely."""
+# ---------------------------------------------------------------------------
+# Generic helpers
+# ---------------------------------------------------------------------------
 
-    values = _valid_numeric_series(
-        pd.DataFrame({"value": values}),
-        "value",
-    )
-
-    if len(values) < 3:
-        return np.nan, np.nan
-
-    statistic, p_value = stats.shapiro(values)
-
-    return float(statistic), float(p_value)
+def _numeric(series: pd.Series) -> pd.Series:
+    """Convert a pandas Series to numeric values safely."""
+    return pd.to_numeric(series, errors="coerce")
 
 
-def _confidence_interval_mean(
-    values: pd.Series,
-    confidence: float = 0.95,
-) -> tuple[float, float]:
-    """Calculate a t-based confidence interval for the mean."""
+def _safe_float(value) -> float | None:
+    """Convert a value to float, returning None for invalid values."""
+    if value is None or pd.isna(value):
+        return None
 
-    values = _valid_numeric_series(
-        pd.DataFrame({"value": values}),
-        "value",
-    )
-
-    n = len(values)
-
-    if n < 2:
-        return np.nan, np.nan
-
-    mean = values.mean()
-    standard_error = stats.sem(values)
-
-    interval = stats.t.interval(
-        confidence,
-        df=n - 1,
-        loc=mean,
-        scale=standard_error,
-    )
-
-    return float(interval[0]), float(interval[1])
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
 
 
-def _descriptive_statistics(
-    values: pd.Series,
-) -> dict[str, Any]:
-    """Return descriptive statistics for one group."""
+def _format_p_value(value: float | None) -> str:
+    """Return a readable statistical p-value."""
+    if value is None or pd.isna(value):
+        return "—"
 
-    values = _valid_numeric_series(
-        pd.DataFrame({"value": values}),
-        "value",
-    )
+    value = float(value)
 
-    if values.empty:
+    if value < 0.001:
+        return f"{value:.2e}"
+
+    return f"{value:.4f}"
+
+
+def _group_values(
+    df: pd.DataFrame,
+    value_column: str,
+    question_type: str,
+) -> list[pd.Series]:
+    """Return Easy, Medium and Hard groups for one question type."""
+    groups = []
+
+    for difficulty in DIFFICULTIES:
+        values = _numeric(
+            df.loc[
+                (df["question_type"] == question_type)
+                & (df["requested_difficulty"] == difficulty),
+                value_column,
+            ]
+        ).dropna()
+
+        groups.append(values)
+
+    return groups
+
+
+def _classical_anova_effect_sizes(
+    df: pd.DataFrame,
+    value_column: str,
+    question_type: str,
+) -> dict:
+    """
+    Calculate eta-squared and omega-squared using classical one-way ANOVA.
+    """
+    subset = df[
+        (df["question_type"] == question_type)
+        & df[value_column].notna()
+    ].copy()
+
+    if len(subset) < 3:
         return {
-            "n": 0,
-            "mean": np.nan,
-            "median": np.nan,
-            "sd": np.nan,
-            "q1": np.nan,
-            "q3": np.nan,
-            "ci95_lower": np.nan,
-            "ci95_upper": np.nan,
+            "eta_squared": np.nan,
+            "omega_squared": np.nan,
         }
 
-    ci_lower, ci_upper = _confidence_interval_mean(
-        values
+    model = ols(
+        f"{value_column} ~ C(requested_difficulty)",
+        data=subset,
+    ).fit()
+
+    table = sm_anova.anova_lm(model, typ=2)
+
+    ss_between = table.loc[
+        "C(requested_difficulty)",
+        "sum_sq",
+    ]
+
+    ss_error = table.loc[
+        "Residual",
+        "sum_sq",
+    ]
+
+    df_between = table.loc[
+        "C(requested_difficulty)",
+        "df",
+    ]
+
+    df_error = table.loc[
+        "Residual",
+        "df",
+    ]
+
+    ms_error = ss_error / df_error
+    ss_total = table["sum_sq"].sum()
+
+    eta_squared = ss_between / ss_total
+
+    omega_squared = (
+        ss_between - df_between * ms_error
+    ) / (
+        ss_total + ms_error
     )
 
     return {
-        "n": int(values.size),
-        "mean": float(values.mean()),
-        "median": float(values.median()),
-        "sd": float(values.std(ddof=1)),
-        "q1": float(values.quantile(0.25)),
-        "q3": float(values.quantile(0.75)),
-        "ci95_lower": ci_lower,
-        "ci95_upper": ci_upper,
+        "eta_squared": eta_squared,
+        "omega_squared": omega_squared,
     }
 
 
-# ============================================================
-# 3. Prepare similarity data
-# ============================================================
+def _epsilon_squared(
+    h_statistic: float,
+    n: int,
+    k: int,
+) -> float:
+    """Calculate Kruskal-Wallis epsilon squared."""
+    if n <= k:
+        return np.nan
 
-def prepare_similarity_data(
-    dataframe: pd.DataFrame,
+    return (
+        h_statistic - k + 1
+    ) / (
+        n - k
+    )
+
+
+# ---------------------------------------------------------------------------
+# Dataset loading
+# ---------------------------------------------------------------------------
+
+def load_statistical_dataset(
+    path: Path | None = None,
 ) -> pd.DataFrame:
     """
-    Prepare the similarity-analysis subset.
+    Load the generated statistical question dataset.
 
-    Only question responses with a valid question-level
-    mean distractor similarity are retained.
+    The expected dataset contains 7,800 generated questions.
     """
+    dataset_path = path or STATISTICAL_DATASET_PATH
 
-    required_columns = [
-        "question_type",
-        "difficulty",
-        "mean_distractor_similarity",
-    ]
-
-    missing = [
-        column
-        for column in required_columns
-        if column not in dataframe.columns
-    ]
-
-    if missing:
-        raise ValueError(
-            "Missing required similarity-analysis columns: "
-            + ", ".join(missing)
+    if not dataset_path.exists():
+        raise FileNotFoundError(
+            f"Statistical dataset not found: {dataset_path}"
         )
 
-    result = dataframe.loc[
-        dataframe["question_type"].isin(
+    df = pd.read_csv(
+        dataset_path,
+        low_memory=False,
+    )
+
+    return df
+
+
+def load_statistical_summary(
+    path: Path | None = None,
+) -> pd.DataFrame:
+    """Load the precomputed statistical dataset summary."""
+    summary_path = path or STATISTICAL_SUMMARY_PATH
+
+    if not summary_path.exists():
+        return pd.DataFrame()
+
+    return pd.read_csv(summary_path)
+
+
+# ---------------------------------------------------------------------------
+# Data quality
+# ---------------------------------------------------------------------------
+
+def get_data_quality_summary(
+    df: pd.DataFrame,
+) -> dict:
+    """Return high-level validation metrics for the generated dataset."""
+
+    cell_counts = (
+        df.groupby(
+            ["question_type", "requested_difficulty"]
+        )
+        .size()
+    )
+
+    target_country_series = df["target_country_name"]
+
+    resolution_counts = (
+        df["target_country_resolution_status"]
+        .value_counts(dropna=False)
+    )
+
+    duplicate_question_ids = int(
+        df["experiment_question_id"].duplicated().sum()
+    )
+
+    duplicate_generator_ids = int(
+        df["generator_question_id"].duplicated().sum()
+    )
+
+    return {
+        "rows": int(len(df)),
+        "columns": int(len(df.columns)),
+        "question_types": int(df["question_type"].nunique()),
+        "difficulty_levels": int(
+            df["requested_difficulty"].nunique()
+        ),
+        "expected_cell_count": 200,
+        "all_cells_have_200": bool(
+            (cell_counts == 200).all()
+        ),
+        "difficulty_label_match_rate": float(
+            df["difficulty_label_match"].mean()
+        ),
+        "resolved_targets": int(
+            (df["target_country_resolution_status"] == "resolved").sum()
+        ),
+        "unresolved_targets": int(
+            (df["target_country_resolution_status"] != "resolved").sum()
+        ),
+        "target_resolution_rate": float(
+            (
+                df["target_country_resolution_status"]
+                == "resolved"
+            ).mean()
+        ),
+        "unique_target_countries": int(
+            target_country_series.dropna().nunique()
+        ),
+        "missing_target_country": int(
+            target_country_series.isna().sum()
+        ),
+        "duplicate_question_ids": duplicate_question_ids,
+        "duplicate_generator_ids": duplicate_generator_ids,
+        "valid_similarity_questions": int(
+            df["mean_distractor_similarity"].notna().sum()
+        ),
+        "similarity_target_achieved": int(
+            (
+                df["similarity_target_achieved"]
+                == True
+            ).sum()
+        ),
+        "similarity_target_not_achieved": int(
+            (
+                df["similarity_target_achieved"]
+                == False
+            ).sum()
+        ),
+        "resolution_counts": resolution_counts.to_dict(),
+    }
+
+
+def get_cell_counts(
+    df: pd.DataFrame,
+) -> pd.DataFrame:
+    """Return question counts by question type and difficulty."""
+    return (
+        df.groupby(
+            ["question_type", "requested_difficulty"]
+        )
+        .size()
+        .reset_index(name="n")
+    )
+
+
+# ---------------------------------------------------------------------------
+# Similarity-based analysis
+# ---------------------------------------------------------------------------
+
+def get_similarity_descriptive_statistics(
+    df: pd.DataFrame,
+) -> pd.DataFrame:
+    """Calculate descriptive statistics for similarity-based questions."""
+
+    subset = df[
+        df["question_type"].isin(
             SIMILARITY_QUESTION_TYPES
         )
     ].copy()
 
-    result["mean_distractor_similarity"] = pd.to_numeric(
-        result["mean_distractor_similarity"],
-        errors="coerce",
+    subset["mean_distractor_similarity"] = _numeric(
+        subset["mean_distractor_similarity"]
     )
 
-    result = result.dropna(
-        subset=[
-            "difficulty",
-            "mean_distractor_similarity",
-        ]
-    )
-
-    result = result.loc[
-        result["difficulty"].isin(
-            DIFFICULTY_ORDER
-        )
-    ].copy()
-
-    return result
-
-
-# ============================================================
-# 4. Similarity descriptive statistics
-# ============================================================
-
-def similarity_descriptive_statistics(
-    dataframe: pd.DataFrame,
-) -> pd.DataFrame:
-    """Return descriptive statistics by question type and difficulty."""
-
-    data = prepare_similarity_data(
-        dataframe
-    )
-
-    rows = []
-
-    for question_type in SIMILARITY_QUESTION_TYPES:
-        for difficulty in DIFFICULTY_ORDER:
-
-            values = data.loc[
-                (
-                    data["question_type"]
-                    == question_type
-                )
-                & (
-                    data["difficulty"]
-                    == difficulty
-                ),
-                "mean_distractor_similarity",
-            ]
-
-            row = {
-                "question_type": question_type,
-                "difficulty": difficulty,
-            }
-
-            row.update(
-                _descriptive_statistics(values)
-            )
-
-            rows.append(row)
-
-    return pd.DataFrame(rows)
-
-
-# ============================================================
-# 5. Distribution diagnostics
-# ============================================================
-
-def similarity_normality_tests(
-    dataframe: pd.DataFrame,
-) -> pd.DataFrame:
-    """Run Shapiro-Wilk tests for every similarity group."""
-
-    data = prepare_similarity_data(
-        dataframe
-    )
-
-    rows = []
-
-    for question_type in SIMILARITY_QUESTION_TYPES:
-        for difficulty in DIFFICULTY_ORDER:
-
-            values = data.loc[
-                (
-                    data["question_type"]
-                    == question_type
-                )
-                & (
-                    data["difficulty"]
-                    == difficulty
-                ),
-                "mean_distractor_similarity",
-            ]
-
-            statistic, p_value = _safe_shapiro(
-                values
-            )
-
-            rows.append(
-                {
-                    "question_type": question_type,
-                    "difficulty": difficulty,
-                    "n": int(values.notna().sum()),
-                    "shapiro_w": statistic,
-                    "p_value": p_value,
-                    "normality_rejected": (
-                        bool(p_value < PRIMARY_ALPHA)
-                        if not np.isnan(p_value)
-                        else np.nan
-                    ),
-                }
-            )
-
-    return pd.DataFrame(rows)
-
-
-# ============================================================
-# 6. Levene / Brown-Forsythe
-# ============================================================
-
-def similarity_variance_tests(
-    dataframe: pd.DataFrame,
-) -> pd.DataFrame:
-    """
-    Run median-centered Levene tests.
-
-    Centering on the median gives the Brown-Forsythe
-    version, which is appropriate for skewed data.
-    """
-
-    data = prepare_similarity_data(
-        dataframe
-    )
-
-    rows = []
-
-    for question_type in SIMILARITY_QUESTION_TYPES:
-
-        groups = []
-
-        for difficulty in DIFFICULTY_ORDER:
-            values = data.loc[
-                (
-                    data["question_type"]
-                    == question_type
-                )
-                & (
-                    data["difficulty"]
-                    == difficulty
-                ),
-                "mean_distractor_similarity",
-            ].dropna()
-
-            groups.append(values)
-
-        if any(len(group) < 2 for group in groups):
-            statistic = np.nan
-            p_value = np.nan
-        else:
-            statistic, p_value = stats.levene(
-                *groups,
-                center="median",
-            )
-
-        rows.append(
-            {
-                "question_type": question_type,
-                "levene_statistic": statistic,
-                "p_value": p_value,
-                "equal_variance_not_rejected": (
-                    bool(p_value >= PRIMARY_ALPHA)
-                    if not np.isnan(p_value)
-                    else np.nan
-                ),
-            }
-        )
-
-    return pd.DataFrame(rows)
-
-
-# ============================================================
-# 7. Effect sizes
-# ============================================================
-
-def _omega_squared(
-    groups: list[pd.Series],
-) -> float:
-    """Calculate omega-squared for a one-way design."""
-
-    groups = [
-        group.dropna()
-        for group in groups
-    ]
-
-    groups = [
-        group
-        for group in groups
-        if len(group) > 0
-    ]
-
-    if len(groups) < 2:
-        return np.nan
-
-    all_values = pd.concat(
-        groups,
-        ignore_index=True,
-    )
-
-    grand_mean = all_values.mean()
-
-    between_ss = sum(
-        len(group)
-        * (group.mean() - grand_mean) ** 2
-        for group in groups
-    )
-
-    within_ss = sum(
-        ((group - group.mean()) ** 2).sum()
-        for group in groups
-    )
-
-    k = len(groups)
-    n = len(all_values)
-
-    ms_within = within_ss / (n - k)
-
-    total_ss = between_ss + within_ss
-
-    if total_ss == 0:
-        return 0.0
-
-    omega_squared = (
-        between_ss
-        - (k - 1) * ms_within
-    ) / (
-        total_ss + ms_within
-    )
-
-    return float(
-        max(0.0, omega_squared)
-    )
-
-
-def _epsilon_squared(
-    statistic: float,
-    n: int,
-    k: int,
-) -> float:
-    """Calculate epsilon-squared for Kruskal-Wallis."""
-
-    if n <= k:
-        return np.nan
-
-    return float(
-        max(
-            0.0,
-            (
-                statistic
-                - k
-                + 1
-            )
-            / (
-                n - k
-            ),
-        )
-    )
-
-
-# ============================================================
-# 8. Primary similarity tests
-# ============================================================
-
-def similarity_omnibus_tests(
-    dataframe: pd.DataFrame,
-) -> pd.DataFrame:
-    """
-    Run the primary omnibus tests.
-
-    Decision rule:
-        - equal variances -> classical ANOVA
-        - unequal variances -> Welch ANOVA
-
-    Kruskal-Wallis is also reported as a
-    nonparametric sensitivity analysis.
-    """
-
-    data = prepare_similarity_data(
-        dataframe
-    )
-
-    variance_results = similarity_variance_tests(
-        data
-    )
-
-    rows = []
-
-    for question_type in SIMILARITY_QUESTION_TYPES:
-
-        groups = []
-
-        for difficulty in DIFFICULTY_ORDER:
-            values = data.loc[
-                (
-                    data["question_type"]
-                    == question_type
-                )
-                & (
-                    data["difficulty"]
-                    == difficulty
-                ),
-                "mean_distractor_similarity",
-            ].dropna()
-
-            groups.append(values)
-
-        variance_row = variance_results.loc[
-            variance_results["question_type"]
-            == question_type
-        ].iloc[0]
-
-        equal_variance = bool(
-            variance_row[
-                "equal_variance_not_rejected"
+    result = (
+        subset
+        .dropna(
+            subset=[
+                "mean_distractor_similarity"
             ]
         )
-
-        if equal_variance:
-            anova_result = anova_oneway(
-                groups,
-                use_var="equal",
-            )
-
-            primary_test = "One-way ANOVA"
-
-        else:
-            anova_result = anova_oneway(
-                groups,
-                use_var="unequal",
-            )
-
-            primary_test = "Welch ANOVA"
-
-        kw_statistic, kw_p_value = (
-            stats.kruskal(*groups)
-        )
-
-        omega_squared = _omega_squared(
-            groups
-        )
-
-        total_n = sum(
-            len(group)
-            for group in groups
-        )
-
-        epsilon_squared = _epsilon_squared(
-            kw_statistic,
-            total_n,
-            len(groups),
-        )
-
-        means = [
-            group.mean()
-            if not group.empty
-            else np.nan
-            for group in groups
-        ]
-
-        rows.append(
-            {
-                "question_type": question_type,
-                "primary_test": primary_test,
-                "primary_statistic": float(
-                    anova_result.statistic
-                ),
-                "primary_p_value": float(
-                    anova_result.pvalue
-                ),
-                "p_value_kruskal": float(
-                    kw_p_value
-                ),
-                "kruskal_statistic": float(
-                    kw_statistic
-                ),
-                "omega_squared": omega_squared,
-                "epsilon_squared": epsilon_squared,
-                "easy_mean": means[0],
-                "medium_mean": means[1],
-                "hard_mean": means[2],
-                "monotonic_easy_medium_hard": (
-                    means[0]
-                    < means[1]
-                    < means[2]
-                ),
-            }
-        )
-
-    result = pd.DataFrame(rows)
-
-    if not result.empty:
-        result["p_value_fdr"] = multipletests(
-            result["primary_p_value"],
-            method="fdr_bh",
-        )[1]
-
-        result["significant_fdr"] = (
-            result["p_value_fdr"]
-            < PRIMARY_ALPHA
-        )
-
-    return result
-
-
-# ============================================================
-# 9. Pairwise post-hoc tests
-# ============================================================
-
-def similarity_pairwise_posthoc(
-    dataframe: pd.DataFrame,
-) -> pd.DataFrame:
-    """
-    Run pairwise Welch t-tests with Holm correction.
-    """
-
-    data = prepare_similarity_data(
-        dataframe
-    )
-
-    pairs = [
-        ("easy", "medium"),
-        ("easy", "hard"),
-        ("medium", "hard"),
-    ]
-
-    rows = []
-
-    for question_type in SIMILARITY_QUESTION_TYPES:
-
-        raw_p_values = []
-
-        temporary_rows = []
-
-        for difficulty_a, difficulty_b in pairs:
-
-            group_a = data.loc[
-                (
-                    data["question_type"]
-                    == question_type
-                )
-                & (
-                    data["difficulty"]
-                    == difficulty_a
-                ),
-                "mean_distractor_similarity",
-            ].dropna()
-
-            group_b = data.loc[
-                (
-                    data["question_type"]
-                    == question_type
-                )
-                & (
-                    data["difficulty"]
-                    == difficulty_b
-                ),
-                "mean_distractor_similarity",
-            ].dropna()
-
-            if (
-                len(group_a) < 2
-                or len(group_b) < 2
-            ):
-                statistic = np.nan
-                p_value = np.nan
-            else:
-                statistic, p_value = (
-                    stats.ttest_ind(
-                        group_a,
-                        group_b,
-                        equal_var=False,
-                    )
-                )
-
-            raw_p_values.append(
-                p_value
-            )
-
-            temporary_rows.append(
-                {
-                    "question_type": question_type,
-                    "comparison": (
-                        f"{difficulty_a} vs {difficulty_b}"
-                    ),
-                    "difficulty_a": difficulty_a,
-                    "difficulty_b": difficulty_b,
-                    "t_statistic": statistic,
-                    "raw_p_value": p_value,
-                }
-            )
-
-        valid_indices = [
-            index
-            for index, value
-            in enumerate(raw_p_values)
-            if not np.isnan(value)
-        ]
-
-        adjusted_values = np.full(
-            len(raw_p_values),
-            np.nan,
-        )
-
-        if valid_indices:
-            adjusted_values[
-                valid_indices
-            ] = multipletests(
-                [
-                    raw_p_values[index]
-                    for index in valid_indices
-                ],
-                method="holm",
-            )[1]
-
-        for index, row in enumerate(
-            temporary_rows
-        ):
-            row["p_value_holm"] = (
-                adjusted_values[index]
-            )
-
-            row["significant_holm"] = (
-                bool(
-                    adjusted_values[index]
-                    < PRIMARY_ALPHA
-                )
-                if not np.isnan(
-                    adjusted_values[index]
-                )
-                else np.nan
-            )
-
-            rows.append(row)
-
-    return pd.DataFrame(rows)
-
-
-# ============================================================
-# 10. Similarity calibration
-# ============================================================
-
-def similarity_calibration_analysis(
-    dataframe: pd.DataFrame,
-) -> pd.DataFrame:
-    """
-    Compare observed mean similarity with intended
-    similarity targets.
-    """
-
-    data = prepare_similarity_data(
-        dataframe
-    )
-
-    target_column = (
-        "difficulty_target_similarity"
-    )
-
-    if target_column not in data.columns:
-        return pd.DataFrame()
-
-    rows = []
-
-    for question_type in SIMILARITY_QUESTION_TYPES:
-        for difficulty in DIFFICULTY_ORDER:
-
-            subset = data.loc[
-                (
-                    data["question_type"]
-                    == question_type
-                )
-                & (
-                    data["difficulty"]
-                    == difficulty
-                )
-            ].copy()
-
-            if subset.empty:
-                continue
-
-            target = pd.to_numeric(
-                subset[
-                    target_column
-                ],
-                errors="coerce",
-            ).dropna()
-
-            observed = pd.to_numeric(
-                subset[
-                    "mean_distractor_similarity"
-                ],
-                errors="coerce",
-            )
-
-            valid = pd.concat(
-                [
-                    target.reset_index(drop=True),
-                    observed.reset_index(drop=True),
-                ],
-                axis=1,
-            ).dropna()
-
-            if valid.empty:
-                continue
-
-            target_mean = valid.iloc[:, 0].mean()
-            observed_mean = valid.iloc[:, 1].mean()
-
-            mean_error = (
-                observed_mean
-                - target_mean
-            )
-
-            absolute_error = abs(
-                mean_error
-            )
-
-            if (
-                "similarity_calibration_tolerance"
-                in subset.columns
-            ):
-                tolerance = pd.to_numeric(
-                    subset[
-                        "similarity_calibration_tolerance"
-                    ],
-                    errors="coerce",
-                ).dropna()
-
-                tolerance_value = (
-                    tolerance.mean()
-                    if not tolerance.empty
-                    else np.nan
-                )
-            else:
-                tolerance_value = np.nan
-
-            rows.append(
-                {
-                    "question_type": question_type,
-                    "difficulty": difficulty,
-                    "n": len(valid),
-                    "observed_mean": observed_mean,
-                    "target_similarity": target_mean,
-                    "mean_error": mean_error,
-                    "absolute_mean_error": absolute_error,
-                    "within_tolerance": (
-                        absolute_error
-                        <= tolerance_value
-                        if not np.isnan(
-                            tolerance_value
-                        )
-                        else np.nan
-                    ),
-                    "tolerance": tolerance_value,
-                }
-            )
-
-    return pd.DataFrame(rows)
-
-
-# ============================================================
-# 11. Target-country sensitivity
-# ============================================================
-
-def similarity_country_sensitivity(
-    dataframe: pd.DataFrame,
-) -> pd.DataFrame:
-    """
-    Repeat the primary similarity analysis after first
-    aggregating each country equally.
-
-    This addresses repeated target-country appearances.
-
-    The country-level mean is the unit entering the
-    sensitivity test.
-    """
-
-    data = prepare_similarity_data(
-        dataframe
-    )
-
-    if "target_country" not in data.columns:
-        return pd.DataFrame()
-
-    data = data.dropna(
-        subset=["target_country"]
-    )
-
-    country_means = (
-        data.groupby(
+        .groupby(
             [
                 "question_type",
-                "difficulty",
-                "target_country",
-            ],
-            as_index=False,
+                "requested_difficulty",
+            ]
         )[
             "mean_distractor_similarity"
         ]
-        .mean()
+        .agg(
+            n="count",
+            mean="mean",
+            median="median",
+            sd="std",
+        )
+        .reset_index()
     )
+
+    return result
+
+
+def get_similarity_omnibus_results(
+    df: pd.DataFrame,
+) -> pd.DataFrame:
+    """
+    Calculate Levene/Brown-Forsythe, ANOVA/Welch and
+    Kruskal-Wallis results for each similarity question type.
+    """
 
     rows = []
 
     for question_type in SIMILARITY_QUESTION_TYPES:
+        groups = _group_values(
+            df,
+            "mean_distractor_similarity",
+            question_type,
+        )
 
-        groups = []
-
-        for difficulty in DIFFICULTY_ORDER:
-
-            values = country_means.loc[
-                (
-                    country_means[
-                        "question_type"
-                    ]
-                    == question_type
-                )
-                & (
-                    country_means[
-                        "difficulty"
-                    ]
-                    == difficulty
-                ),
-                "mean_distractor_similarity",
-            ].dropna()
-
-            groups.append(values)
-
-        if any(
-            len(group) < 2
-            for group in groups
-        ):
+        if any(len(group) == 0 for group in groups):
             continue
 
-        result = anova_oneway(
+        levene_stat, levene_p = stats.levene(
+            *groups,
+            center="median",
+        )
+
+        classical_model = ols(
+            "mean_distractor_similarity ~ "
+            "C(requested_difficulty)",
+            data=df[
+                (df["question_type"] == question_type)
+                & df["mean_distractor_similarity"].notna()
+            ],
+        ).fit()
+
+        anova_table = sm_anova.anova_lm(
+            classical_model,
+            typ=2,
+        )
+
+        anova_p = float(
+            anova_table.loc[
+                "C(requested_difficulty)",
+                "PR(>F)",
+            ]
+        )
+
+        welch = sm_oneway.anova_oneway(
             groups,
             use_var="unequal",
         )
 
-        rows.append(
-            {
-                "question_type": question_type,
-                "test": "Country-level Welch ANOVA",
-                "statistic": float(
-                    result.statistic
-                ),
-                "p_value": float(
-                    result.pvalue
-                ),
-                "easy_n": len(groups[0]),
-                "medium_n": len(groups[1]),
-                "hard_n": len(groups[2]),
-            }
+        kruskal_h, kruskal_p = stats.kruskal(
+            *groups
         )
 
-    return pd.DataFrame(rows)
-
-
-# ============================================================
-# 12. Ranking preparation
-# ============================================================
-
-def prepare_ranking_data(
-    dataframe: pd.DataFrame,
-) -> pd.DataFrame:
-    """
-    Prepare ranking-question data.
-
-    The primary ranking difficulty metric is the nearest
-    distractor log-distance from the correct numerical value.
-
-    Larger distance = easier.
-    Smaller distance = harder.
-    """
-
-    result = dataframe.loc[
-        dataframe["question_type"].isin(
-            RANKING_QUESTION_TYPES
-        )
-    ].copy()
-
-    log_distance_columns = [
-        f"option_{i}_log_distance_from_correct"
-        for i in range(1, 5)
-    ]
-
-    missing = [
-        column
-        for column in log_distance_columns
-        if column not in result.columns
-    ]
-
-    if missing:
-        raise ValueError(
-            "Missing ranking diagnostic columns: "
-            + ", ".join(missing)
+        primary_test = (
+            "One-way ANOVA"
+            if levene_p >= 0.05
+            else "Welch ANOVA"
         )
 
-    for column in log_distance_columns:
-        result[column] = pd.to_numeric(
-            result[column],
-            errors="coerce",
+        primary_p = (
+            anova_p
+            if levene_p >= 0.05
+            else float(welch.pvalue)
         )
 
-    # Correct option must not be used as a distractor.
-    # Therefore only incorrect options contribute to the
-    # nearest-distractor metric.
-    def nearest_distractor(row: pd.Series) -> float:
-        distances = []
-
-        correct_option = row.get(
-            "correct_option_number"
+        effect_sizes = _classical_anova_effect_sizes(
+            df,
+            "mean_distractor_similarity",
+            question_type,
         )
 
-        for option_number in range(1, 5):
-
-            if (
-                pd.notna(correct_option)
-                and int(correct_option)
-                == option_number
-            ):
-                continue
-
-            value = row[
-                f"option_{option_number}_log_distance_from_correct"
-            ]
-
-            if pd.notna(value):
-                distances.append(
-                    float(value)
-                )
-
-        if not distances:
-            return np.nan
-
-        return min(distances)
-
-    result[
-        "nearest_distractor_log_distance"
-    ] = result.apply(
-        nearest_distractor,
-        axis=1,
-    )
-
-    result = result.dropna(
-        subset=[
-            "difficulty",
-            "nearest_distractor_log_distance",
-        ]
-    )
-
-    result = result.loc[
-        result["difficulty"].isin(
-            DIFFICULTY_ORDER
+        epsilon = _epsilon_squared(
+            kruskal_h,
+            sum(len(group) for group in groups),
+            3,
         )
-    ].copy()
-
-    return result
-
-
-# ============================================================
-# 13. Ranking descriptive statistics
-# ============================================================
-
-def ranking_descriptive_statistics(
-    dataframe: pd.DataFrame,
-) -> pd.DataFrame:
-    """Return ranking descriptive statistics."""
-
-    data = prepare_ranking_data(
-        dataframe
-    )
-
-    rows = []
-
-    for question_type in RANKING_QUESTION_TYPES:
-        for difficulty in DIFFICULTY_ORDER:
-
-            values = data.loc[
-                (
-                    data["question_type"]
-                    == question_type
-                )
-                & (
-                    data["difficulty"]
-                    == difficulty
-                ),
-                "nearest_distractor_log_distance",
-            ]
-
-            row = {
-                "question_type": question_type,
-                "difficulty": difficulty,
-            }
-
-            row.update(
-                _descriptive_statistics(values)
-            )
-
-            rows.append(row)
-
-    return pd.DataFrame(rows)
-
-
-# ============================================================
-# 14. Ranking normality
-# ============================================================
-
-def ranking_normality_tests(
-    dataframe: pd.DataFrame,
-) -> pd.DataFrame:
-    """Run Shapiro-Wilk tests for ranking groups."""
-
-    data = prepare_ranking_data(
-        dataframe
-    )
-
-    rows = []
-
-    for question_type in RANKING_QUESTION_TYPES:
-        for difficulty in DIFFICULTY_ORDER:
-
-            values = data.loc[
-                (
-                    data["question_type"]
-                    == question_type
-                )
-                & (
-                    data["difficulty"]
-                    == difficulty
-                ),
-                "nearest_distractor_log_distance",
-            ]
-
-            statistic, p_value = _safe_shapiro(
-                values
-            )
-
-            rows.append(
-                {
-                    "question_type": question_type,
-                    "difficulty": difficulty,
-                    "n": len(values),
-                    "shapiro_w": statistic,
-                    "p_value": p_value,
-                    "normality_rejected": (
-                        bool(
-                            p_value
-                            < PRIMARY_ALPHA
-                        )
-                        if not np.isnan(
-                            p_value
-                        )
-                        else np.nan
-                    ),
-                }
-            )
-
-    return pd.DataFrame(rows)
-
-
-# ============================================================
-# 15. Ranking variance tests
-# ============================================================
-
-def ranking_variance_tests(
-    dataframe: pd.DataFrame,
-) -> pd.DataFrame:
-    """Run median-centered Levene tests for ranking metrics."""
-
-    data = prepare_ranking_data(
-        dataframe
-    )
-
-    rows = []
-
-    for question_type in RANKING_QUESTION_TYPES:
-
-        groups = []
-
-        for difficulty in DIFFICULTY_ORDER:
-
-            values = data.loc[
-                (
-                    data["question_type"]
-                    == question_type
-                )
-                & (
-                    data["difficulty"]
-                    == difficulty
-                ),
-                "nearest_distractor_log_distance",
-            ].dropna()
-
-            groups.append(values)
-
-        if any(
-            len(group) < 2
-            for group in groups
-        ):
-            statistic = np.nan
-            p_value = np.nan
-        else:
-            statistic, p_value = stats.levene(
-                *groups,
-                center="median",
-            )
 
         rows.append(
             {
                 "question_type": question_type,
-                "levene_statistic": statistic,
-                "p_value": p_value,
-                "equal_variance_not_rejected": (
-                    bool(
-                        p_value
-                        >= PRIMARY_ALPHA
-                    )
-                    if not np.isnan(
-                        p_value
-                    )
-                    else np.nan
+                "levene_statistic": levene_stat,
+                "levene_p_value": levene_p,
+                "equal_variance_assumption": (
+                    levene_p >= 0.05
                 ),
-            }
-        )
-
-    return pd.DataFrame(rows)
-
-
-# ============================================================
-# 16. Ranking omnibus tests
-# ============================================================
-
-def ranking_omnibus_tests(
-    dataframe: pd.DataFrame,
-) -> pd.DataFrame:
-    """
-    Run primary ranking omnibus tests.
-
-    Equal variance:
-        classical ANOVA
-
-    Unequal variance:
-        Welch ANOVA
-
-    Kruskal-Wallis:
-        sensitivity analysis
-    """
-
-    data = prepare_ranking_data(
-        dataframe
-    )
-
-    variance_results = ranking_variance_tests(
-        data
-    )
-
-    rows = []
-
-    for question_type in RANKING_QUESTION_TYPES:
-
-        groups = []
-
-        for difficulty in DIFFICULTY_ORDER:
-
-            values = data.loc[
-                (
-                    data["question_type"]
-                    == question_type
-                )
-                & (
-                    data["difficulty"]
-                    == difficulty
+                "anova_p_value": anova_p,
+                "welch_statistic": float(
+                    welch.statistic
                 ),
-                "nearest_distractor_log_distance",
-            ].dropna()
-
-            groups.append(values)
-
-        variance_row = variance_results.loc[
-            variance_results[
-                "question_type"
-            ]
-            == question_type
-        ].iloc[0]
-
-        equal_variance = bool(
-            variance_row[
-                "equal_variance_not_rejected"
-            ]
-        )
-
-        if equal_variance:
-            result = anova_oneway(
-                groups,
-                use_var="equal",
-            )
-
-            primary_test = "One-way ANOVA"
-
-        else:
-            result = anova_oneway(
-                groups,
-                use_var="unequal",
-            )
-
-            primary_test = "Welch ANOVA"
-
-        kw_statistic, kw_p_value = (
-            stats.kruskal(*groups)
-        )
-
-        omega_squared = _omega_squared(
-            groups
-        )
-
-        total_n = sum(
-            len(group)
-            for group in groups
-        )
-
-        epsilon_squared = _epsilon_squared(
-            kw_statistic,
-            total_n,
-            len(groups),
-        )
-
-        means = [
-            group.mean()
-            if not group.empty
-            else np.nan
-            for group in groups
-        ]
-
-        rows.append(
-            {
-                "question_type": question_type,
+                "welch_p_value": float(
+                    welch.pvalue
+                ),
+                "kruskal_h": float(
+                    kruskal_h
+                ),
+                "kruskal_p_value": float(
+                    kruskal_p
+                ),
                 "primary_test": primary_test,
-                "primary_statistic": float(
-                    result.statistic
-                ),
-                "primary_p_value": float(
-                    result.pvalue
-                ),
-                "kruskal_statistic": float(
-                    kw_statistic
-                ),
-                "p_value_kruskal": float(
-                    kw_p_value
-                ),
-                "omega_squared": omega_squared,
-                "epsilon_squared": epsilon_squared,
-                "easy_mean": means[0],
-                "medium_mean": means[1],
-                "hard_mean": means[2],
-                "monotonic_easy_medium_hard": (
-                    means[0]
-                    > means[1]
-                    > means[2]
-                ),
+                "primary_p_value": primary_p,
+                "eta_squared": effect_sizes[
+                    "eta_squared"
+                ],
+                "omega_squared": effect_sizes[
+                    "omega_squared"
+                ],
+                "epsilon_squared": epsilon,
             }
         )
 
     result = pd.DataFrame(rows)
 
     if not result.empty:
-        result["p_value_fdr"] = multipletests(
-            result["primary_p_value"],
-            method="fdr_bh",
-        )[1]
-
-        result["significant_fdr"] = (
-            result["p_value_fdr"]
-            < PRIMARY_ALPHA
+        rejected, adjusted, _, _ = (
+            multitest.multipletests(
+                result["primary_p_value"],
+                alpha=0.05,
+                method="fdr_bh",
+            )
         )
+
+        result["p_value_fdr"] = adjusted
+        result["significant_fdr"] = rejected
 
     return result
 
 
-# ============================================================
-# 17. Ranking post-hoc
-# ============================================================
-
-def ranking_pairwise_posthoc(
-    dataframe: pd.DataFrame,
+def get_similarity_posthoc_results(
+    df: pd.DataFrame,
 ) -> pd.DataFrame:
-    """Run Holm-adjusted pairwise Welch t-tests."""
+    """
+    Calculate pairwise Welch t-tests with Holm correction
+    within each similarity question type.
+    """
 
-    data = prepare_ranking_data(
-        dataframe
+    rows = []
+
+    comparisons = [
+        ("easy", "medium"),
+        ("easy", "hard"),
+        ("medium", "hard"),
+    ]
+
+    for question_type in SIMILARITY_QUESTION_TYPES:
+        subset = df[
+            (df["question_type"] == question_type)
+            & df["mean_distractor_similarity"].notna()
+        ]
+
+        raw_p_values = []
+
+        temporary_rows = []
+
+        for difficulty_a, difficulty_b in comparisons:
+            group_a = _numeric(
+                subset.loc[
+                    subset["requested_difficulty"]
+                    == difficulty_a,
+                    "mean_distractor_similarity",
+                ]
+            ).dropna()
+
+            group_b = _numeric(
+                subset.loc[
+                    subset["requested_difficulty"]
+                    == difficulty_b,
+                    "mean_distractor_similarity",
+                ]
+            ).dropna()
+
+            test = stats.ttest_ind(
+                group_a,
+                group_b,
+                equal_var=False,
+            )
+
+            raw_p_values.append(
+                test.pvalue
+            )
+
+            temporary_rows.append(
+                {
+                    "question_type": question_type,
+                    "comparison": (
+                        f"{difficulty_a} vs "
+                        f"{difficulty_b}"
+                    ),
+                    "t_statistic": test.statistic,
+                    "raw_p_value": test.pvalue,
+                }
+            )
+
+        _, adjusted, _, _ = multitest.multipletests(
+            raw_p_values,
+            alpha=0.05,
+            method="holm",
+        )
+
+        for row, adjusted_p in zip(
+            temporary_rows,
+            adjusted,
+        ):
+            row["p_value_holm"] = adjusted_p
+            row["significant_holm"] = (
+                adjusted_p < 0.05
+            )
+            rows.append(row)
+
+    return pd.DataFrame(rows)
+
+
+def get_similarity_ordering(
+    df: pd.DataFrame,
+) -> pd.DataFrame:
+    """Check Easy < Medium < Hard for each similarity type."""
+
+    descriptive = get_similarity_descriptive_statistics(
+        df
     )
 
-    pairs = [
+    pivot = descriptive.pivot(
+        index="question_type",
+        columns="requested_difficulty",
+        values="mean",
+    ).reset_index()
+
+    for difficulty in DIFFICULTIES:
+        if difficulty not in pivot.columns:
+            pivot[difficulty] = np.nan
+
+    pivot["monotonic_easy_medium_hard"] = (
+        (pivot["easy"] < pivot["medium"])
+        & (pivot["medium"] < pivot["hard"])
+    )
+
+    return pivot[
+        [
+            "question_type",
+            "easy",
+            "medium",
+            "hard",
+            "monotonic_easy_medium_hard",
+        ]
+    ].rename(
+        columns={
+            "easy": "easy_mean",
+            "medium": "medium_mean",
+            "hard": "hard_mean",
+        }
+    )
+
+
+# ---------------------------------------------------------------------------
+# Calibration
+# ---------------------------------------------------------------------------
+
+def get_calibration_results(
+    df: pd.DataFrame,
+) -> pd.DataFrame:
+    """Compare observed similarity against intended targets."""
+
+    subset = df[
+        df["question_type"].isin(
+            SIMILARITY_QUESTION_TYPES
+        )
+    ].copy()
+
+    subset[
+        "mean_distractor_similarity"
+    ] = _numeric(
+        subset["mean_distractor_similarity"]
+    )
+
+    subset["target_similarity"] = (
+        subset["requested_difficulty"]
+        .map(SIMILARITY_TARGETS)
+    )
+
+    subset["absolute_target_error"] = (
+        subset["mean_distractor_similarity"]
+        - subset["target_similarity"]
+    ).abs()
+
+    result = (
+        subset
+        .dropna(
+            subset=[
+                "mean_distractor_similarity",
+                "target_similarity",
+            ]
+        )
+        .groupby(
+            [
+                "question_type",
+                "requested_difficulty",
+            ]
+        )
+        .agg(
+            n=(
+                "mean_distractor_similarity",
+                "count",
+            ),
+            observed_mean=(
+                "mean_distractor_similarity",
+                "mean",
+            ),
+            observed_median=(
+                "mean_distractor_similarity",
+                "median",
+            ),
+            observed_sd=(
+                "mean_distractor_similarity",
+                "std",
+            ),
+            target_similarity=(
+                "target_similarity",
+                "first",
+            ),
+            mean_absolute_error=(
+                "absolute_target_error",
+                "mean",
+            ),
+        )
+        .reset_index()
+    )
+
+    result["mean_error"] = (
+        result["observed_mean"]
+        - result["target_similarity"]
+    )
+
+    result["within_0_10_tolerance"] = (
+        result["mean_absolute_error"]
+        <= CALIBRATION_TOLERANCE
+    )
+
+    return result
+
+
+def get_calibration_overall(
+    df: pd.DataFrame,
+) -> dict:
+    """Return overall calibration achievement metrics."""
+
+    similarity = _numeric(
+        df["mean_distractor_similarity"]
+    )
+
+    target = (
+        df["requested_difficulty"]
+        .map(SIMILARITY_TARGETS)
+    )
+
+    valid = similarity.notna() & target.notna()
+
+    if not valid.any():
+        return {
+            "valid_questions": 0,
+            "achieved_questions": 0,
+            "achievement_rate": np.nan,
+        }
+
+    absolute_error = (
+        similarity[valid]
+        - target[valid]
+    ).abs()
+
+    achieved = (
+        absolute_error
+        <= CALIBRATION_TOLERANCE
+    )
+
+    return {
+        "valid_questions": int(valid.sum()),
+        "achieved_questions": int(achieved.sum()),
+        "achievement_rate": float(
+            achieved.mean()
+        ),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Ranking analysis
+# ---------------------------------------------------------------------------
+
+def _nearest_ranking_log_distance(
+    row: pd.Series,
+) -> float:
+    """Return the nearest distractor log-distance."""
+
+    distances = []
+
+    correct_option = row.get(
+        "correct_option_number"
+    )
+
+    for option_number in range(1, 5):
+        if option_number == correct_option:
+            continue
+
+        value = _safe_float(
+            row.get(
+                f"option_{option_number}"
+                "_log_distance_from_correct"
+            )
+        )
+
+        if value is not None:
+            distances.append(value)
+
+    if not distances:
+        return np.nan
+
+    return min(distances)
+
+
+def add_ranking_difficulty_metric(
+    df: pd.DataFrame,
+) -> pd.DataFrame:
+    """
+    Add the question-level nearest-distractor
+    log-distance metric.
+    """
+
+    result = df.copy()
+
+    ranking_mask = result[
+        "question_type"
+    ].isin(RANKING_QUESTION_TYPES)
+
+    result["nearest_distractor_log_distance"] = np.nan
+
+    result.loc[
+        ranking_mask,
+        "nearest_distractor_log_distance",
+    ] = result.loc[
+        ranking_mask
+    ].apply(
+        _nearest_ranking_log_distance,
+        axis=1,
+    )
+
+    return result
+
+
+def get_ranking_descriptive_statistics(
+    df: pd.DataFrame,
+) -> pd.DataFrame:
+    """Return descriptive statistics for ranking questions."""
+
+    ranking_df = add_ranking_difficulty_metric(
+        df[
+            df["question_type"].isin(
+                RANKING_QUESTION_TYPES
+            )
+        ].copy()
+    )
+
+    result = (
+        ranking_df
+        .dropna(
+            subset=[
+                "nearest_distractor_log_distance"
+            ]
+        )
+        .groupby(
+            [
+                "question_type",
+                "requested_difficulty",
+            ]
+        )[
+            "nearest_distractor_log_distance"
+        ]
+        .agg(
+            n="count",
+            mean="mean",
+            median="median",
+            sd="std",
+        )
+        .reset_index()
+    )
+
+    return result
+
+
+def get_ranking_omnibus_results(
+    df: pd.DataFrame,
+) -> pd.DataFrame:
+    """
+    Calculate Levene, classical ANOVA, Welch ANOVA
+    and Kruskal-Wallis tests for ranking questions.
+
+    The primary test follows the same rule as the
+    validation report:
+    - equal variance -> classical ANOVA
+    - unequal variance -> Welch ANOVA
+    """
+
+    ranking_df = add_ranking_difficulty_metric(
+        df
+    )
+
+    rows = []
+
+    for question_type in RANKING_QUESTION_TYPES:
+        groups = _group_values(
+            ranking_df,
+            "nearest_distractor_log_distance",
+            question_type,
+        )
+
+        if any(len(group) == 0 for group in groups):
+            continue
+
+        levene_stat, levene_p = stats.levene(
+            *groups,
+            center="median",
+        )
+
+        subset = ranking_df[
+            (ranking_df["question_type"] == question_type)
+            & ranking_df[
+                "nearest_distractor_log_distance"
+            ].notna()
+        ]
+
+        model = ols(
+            "nearest_distractor_log_distance ~ "
+            "C(requested_difficulty)",
+            data=subset,
+        ).fit()
+
+        anova_table = sm_anova.anova_lm(
+            model,
+            typ=2,
+        )
+
+        anova_p = float(
+            anova_table.loc[
+                "C(requested_difficulty)",
+                "PR(>F)",
+            ]
+        )
+
+        welch = sm_oneway.anova_oneway(
+            groups,
+            use_var="unequal",
+        )
+
+        kruskal_h, kruskal_p = stats.kruskal(
+            *groups
+        )
+
+        equal_variance = (
+            levene_p >= 0.05
+        )
+
+        primary_test = (
+            "One-way ANOVA"
+            if equal_variance
+            else "Welch ANOVA"
+        )
+
+        primary_p = (
+            anova_p
+            if equal_variance
+            else float(welch.pvalue)
+        )
+
+        effect_sizes = _classical_anova_effect_sizes(
+            ranking_df,
+            "nearest_distractor_log_distance",
+            question_type,
+        )
+
+        epsilon = _epsilon_squared(
+            kruskal_h,
+            sum(len(group) for group in groups),
+            3,
+        )
+
+        rows.append(
+            {
+                "question_type": question_type,
+                "levene_statistic": levene_stat,
+                "levene_p_value": levene_p,
+                "equal_variance_assumption": (
+                    equal_variance
+                ),
+                "anova_p_value": anova_p,
+                "welch_statistic": float(
+                    welch.statistic
+                ),
+                "welch_p_value": float(
+                    welch.pvalue
+                ),
+                "kruskal_h": float(
+                    kruskal_h
+                ),
+                "kruskal_p_value": float(
+                    kruskal_p
+                ),
+                "primary_test": primary_test,
+                "primary_p_value": primary_p,
+                "eta_squared": effect_sizes[
+                    "eta_squared"
+                ],
+                "omega_squared": effect_sizes[
+                    "omega_squared"
+                ],
+                "epsilon_squared": epsilon,
+            }
+        )
+
+    result = pd.DataFrame(rows)
+
+    if not result.empty:
+        rejected, adjusted, _, _ = (
+            multitest.multipletests(
+                result["primary_p_value"],
+                alpha=0.05,
+                method="fdr_bh",
+            )
+        )
+
+        result["p_value_fdr"] = adjusted
+        result["significant_fdr"] = rejected
+
+    return result
+
+
+def get_ranking_posthoc_results(
+    df: pd.DataFrame,
+) -> pd.DataFrame:
+    """Calculate Holm-adjusted pairwise Welch tests."""
+
+    ranking_df = add_ranking_difficulty_metric(
+        df
+    )
+
+    comparisons = [
         ("easy", "medium"),
         ("easy", "hard"),
         ("medium", "hard"),
@@ -1447,244 +1058,223 @@ def ranking_pairwise_posthoc(
     rows = []
 
     for question_type in RANKING_QUESTION_TYPES:
+        subset = ranking_df[
+            (ranking_df["question_type"] == question_type)
+            & ranking_df[
+                "nearest_distractor_log_distance"
+            ].notna()
+        ]
 
-        temporary_rows = []
         raw_p_values = []
+        temporary = []
 
-        for difficulty_a, difficulty_b in pairs:
-
-            group_a = data.loc[
-                (
-                    data["question_type"]
-                    == question_type
-                )
-                & (
-                    data["difficulty"]
-                    == difficulty_a
-                ),
+        for difficulty_a, difficulty_b in comparisons:
+            group_a = subset.loc[
+                subset["requested_difficulty"]
+                == difficulty_a,
                 "nearest_distractor_log_distance",
-            ].dropna()
+            ]
 
-            group_b = data.loc[
-                (
-                    data["question_type"]
-                    == question_type
-                )
-                & (
-                    data["difficulty"]
-                    == difficulty_b
-                ),
+            group_b = subset.loc[
+                subset["requested_difficulty"]
+                == difficulty_b,
                 "nearest_distractor_log_distance",
-            ].dropna()
+            ]
 
-            if (
-                len(group_a) < 2
-                or len(group_b) < 2
-            ):
-                statistic = np.nan
-                p_value = np.nan
-            else:
-                statistic, p_value = (
-                    stats.ttest_ind(
-                        group_a,
-                        group_b,
-                        equal_var=False,
-                    )
-                )
-
-            raw_p_values.append(
-                p_value
+            test = stats.ttest_ind(
+                group_a,
+                group_b,
+                equal_var=False,
             )
 
-            temporary_rows.append(
+            raw_p_values.append(
+                test.pvalue
+            )
+
+            temporary.append(
                 {
                     "question_type": question_type,
                     "comparison": (
-                        f"{difficulty_a} vs {difficulty_b}"
+                        f"{difficulty_a} vs "
+                        f"{difficulty_b}"
                     ),
-                    "t_statistic": statistic,
-                    "raw_p_value": p_value,
+                    "t_statistic": test.statistic,
+                    "raw_p_value": test.pvalue,
                 }
             )
 
-        valid_indices = [
-            index
-            for index, value
-            in enumerate(raw_p_values)
-            if not np.isnan(value)
-        ]
-
-        adjusted = np.full(
-            len(raw_p_values),
-            np.nan,
+        _, adjusted, _, _ = multitest.multipletests(
+            raw_p_values,
+            alpha=0.05,
+            method="holm",
         )
 
-        if valid_indices:
-            adjusted[
-                valid_indices
-            ] = multipletests(
-                [
-                    raw_p_values[index]
-                    for index in valid_indices
-                ],
-                method="holm",
-            )[1]
-
-        for index, row in enumerate(
-            temporary_rows
+        for row, adjusted_p in zip(
+            temporary,
+            adjusted,
         ):
-            row["p_value_holm"] = (
-                adjusted[index]
-            )
-
+            row["p_value_holm"] = adjusted_p
             row["significant_holm"] = (
-                bool(
-                    adjusted[index]
-                    < PRIMARY_ALPHA
-                )
-                if not np.isnan(
-                    adjusted[index]
-                )
-                else np.nan
+                adjusted_p < 0.05
             )
-
             rows.append(row)
 
     return pd.DataFrame(rows)
 
 
-# ============================================================
-# 18. Human-response analysis
-# ============================================================
-
-def human_response_summary(
-    dataframe: pd.DataFrame,
-) -> dict[str, Any]:
-    """
-    Summarize actual player performance.
-
-    This is deliberately separate from algorithmic difficulty
-    validation.
-    """
-
-    if dataframe.empty:
-        return {
-            "answered_questions": 0,
-            "unique_sessions": 0,
-            "unique_players": 0,
-            "accuracy_percentage": np.nan,
-            "mean_response_time_seconds": np.nan,
-            "median_response_time_seconds": np.nan,
-            "weighted_percentage": np.nan,
-        }
-
-    accuracy = pd.to_numeric(
-        dataframe["is_correct"],
-        errors="coerce",
-    )
-
-    response_times = pd.to_numeric(
-        dataframe["response_time_seconds"],
-        errors="coerce",
-    )
-
-    weighted_points = pd.to_numeric(
-        dataframe["weighted_points"],
-        errors="coerce",
-    )
-
-    maximum_weight = pd.to_numeric(
-        dataframe["difficulty_weight"],
-        errors="coerce",
-    )
-
-    maximum_weight_sum = (
-        maximum_weight.sum()
-    )
-
-    weighted_percentage = (
-        100.0
-        * weighted_points.sum()
-        / maximum_weight_sum
-        if maximum_weight_sum > 0
-        else np.nan
-    )
-
-    return {
-        "answered_questions": len(dataframe),
-        "unique_sessions": (
-            dataframe["session_id"]
-            .nunique()
-            if "session_id"
-            in dataframe.columns
-            else 0
-        ),
-        "unique_players": (
-            dataframe["player_name"]
-            .nunique()
-            if "player_name"
-            in dataframe.columns
-            else 0
-        ),
-        "accuracy_percentage": (
-            100.0 * accuracy.mean()
-            if accuracy.notna().any()
-            else np.nan
-        ),
-        "mean_response_time_seconds": (
-            response_times.mean()
-            if response_times.notna().any()
-            else np.nan
-        ),
-        "median_response_time_seconds": (
-            response_times.median()
-            if response_times.notna().any()
-            else np.nan
-        ),
-        "weighted_percentage": weighted_percentage,
-    }
-
-
-def human_performance_by_difficulty(
-    dataframe: pd.DataFrame,
+def get_ranking_ordering(
+    df: pd.DataFrame,
 ) -> pd.DataFrame:
-    """Calculate human accuracy and response time by difficulty."""
+    """Check Easy > Medium > Hard for ranking questions."""
+
+    descriptive = get_ranking_descriptive_statistics(
+        df
+    )
+
+    pivot = descriptive.pivot(
+        index="question_type",
+        columns="requested_difficulty",
+        values="mean",
+    ).reset_index()
+
+    for difficulty in DIFFICULTIES:
+        if difficulty not in pivot.columns:
+            pivot[difficulty] = np.nan
+
+    pivot["monotonic_easy_medium_hard"] = (
+        (pivot["easy"] > pivot["medium"])
+        & (pivot["medium"] > pivot["hard"])
+    )
+
+    return pivot[
+        [
+            "question_type",
+            "easy",
+            "medium",
+            "hard",
+            "monotonic_easy_medium_hard",
+        ]
+    ].rename(
+        columns={
+            "easy": "easy_mean",
+            "medium": "medium_mean",
+            "hard": "hard_mean",
+        }
+    )
+
+
+# ---------------------------------------------------------------------------
+# Human-response analysis
+# ---------------------------------------------------------------------------
+
+def load_human_responses(
+    path: Path,
+) -> pd.DataFrame:
+    """
+    Load empirical quiz responses.
+
+    Returns an empty dataframe when the response file does not
+    exist yet.
+    """
+
+    if not path.exists():
+        return pd.DataFrame()
+
+    df = pd.read_csv(
+        path,
+        low_memory=False,
+    )
+
+    if df.empty:
+        return df
+
+    if "response_time_seconds" in df.columns:
+        df["response_time_seconds"] = _numeric(
+            df["response_time_seconds"]
+        )
+
+    if "is_correct" in df.columns:
+        df["is_correct"] = (
+            df["is_correct"]
+            .astype(str)
+            .str.lower()
+            .map(
+                {
+                    "true": True,
+                    "1": True,
+                    "yes": True,
+                    "false": False,
+                    "0": False,
+                    "no": False,
+                }
+            )
+        )
+
+    return df
+
+
+def get_human_performance_by_difficulty(
+    responses: pd.DataFrame,
+) -> pd.DataFrame:
+    """Return accuracy and response-time statistics by difficulty."""
+
+    if responses.empty:
+        return pd.DataFrame()
 
     rows = []
 
-    for difficulty in DIFFICULTY_ORDER:
-
-        subset = dataframe.loc[
-            dataframe["difficulty"]
-            == difficulty
-        ]
+    for difficulty in DIFFICULTIES:
+        subset = responses[
+            responses["difficulty"] == difficulty
+        ].copy()
 
         if subset.empty:
             continue
 
-        accuracy = pd.to_numeric(
-            subset["is_correct"],
-            errors="coerce",
+        correct = (
+            subset["is_correct"]
+            .dropna()
+            .astype(int)
         )
 
-        response_time = pd.to_numeric(
-            subset["response_time_seconds"],
-            errors="coerce",
-        )
+        n = len(correct)
+        successes = int(correct.sum())
+
+        if n > 0:
+            ci_low, ci_high = proportion_confint(
+                successes,
+                n,
+                alpha=0.05,
+                method="wilson",
+            )
+        else:
+            ci_low = np.nan
+            ci_high = np.nan
+
+        response_times = _numeric(
+            subset["response_time_seconds"]
+        ).dropna()
 
         rows.append(
             {
                 "difficulty": difficulty,
-                "n": len(subset),
-                "accuracy_percentage": (
-                    100.0
-                    * accuracy.mean()
+                "n": n,
+                "accuracy": (
+                    correct.mean()
+                    if n
+                    else np.nan
                 ),
-                "mean_response_time_seconds": (
-                    response_time.mean()
+                "accuracy_ci_lower": ci_low,
+                "accuracy_ci_upper": ci_high,
+                "mean_response_time": (
+                    response_times.mean()
+                    if not response_times.empty
+                    else np.nan
                 ),
-                "median_response_time_seconds": (
-                    response_time.median()
+                "median_response_time": (
+                    response_times.median()
+                    if not response_times.empty
+                    else np.nan
                 ),
             }
         )
@@ -1692,93 +1282,377 @@ def human_performance_by_difficulty(
     return pd.DataFrame(rows)
 
 
-# ============================================================
-# 19. Full analysis runner
-# ============================================================
+def get_human_performance_by_question_type(
+    responses: pd.DataFrame,
+) -> pd.DataFrame:
+    """Return accuracy and response time by question type."""
 
-def run_full_empirical_analysis(
-    dataframe: pd.DataFrame,
-) -> dict[str, pd.DataFrame | dict[str, Any]]:
-    """
-    Run all empirical analyses supported by the current
-    dataset.
+    if responses.empty:
+        return pd.DataFrame()
 
-    The returned dictionary is intended to be consumed by
-    the Streamlit Analysis tab.
+    result = (
+        responses
+        .groupby("question_type")
+        .agg(
+            n=("is_correct", "count"),
+            accuracy=("is_correct", "mean"),
+            mean_response_time=(
+                "response_time_seconds",
+                "mean",
+            ),
+            median_response_time=(
+                "response_time_seconds",
+                "median",
+            ),
+        )
+        .reset_index()
+        .sort_values(
+            "accuracy",
+            ascending=True,
+        )
+    )
+
+    return result
+
+
+def get_human_hypothesis_tests(
+    responses: pd.DataFrame,
+) -> dict:
     """
+    Perform exploratory human-performance tests.
+
+    These are intentionally labelled exploratory. The current
+    implementation does not claim a mixed-effects model unless
+    sufficient repeated-player data is available.
+    """
+
+    if responses.empty:
+        return {}
+
+    result = {}
+
+    # ---------------------------------------------------------------
+    # H1: Accuracy differs across difficulty
+    # ---------------------------------------------------------------
+
+    contingency = pd.crosstab(
+        responses["difficulty"],
+        responses["is_correct"],
+    )
+
+    if contingency.shape[0] >= 2:
+        chi2, p_value, dof, expected = (
+            stats.chi2_contingency(
+                contingency
+            )
+        )
+
+        result["H1_accuracy"] = {
+            "test": "Chi-square test of independence",
+            "statistic": chi2,
+            "p_value": p_value,
+            "degrees_of_freedom": dof,
+            "hypothesis": (
+                "Accuracy differs across difficulty levels."
+            ),
+        }
+
+    # ---------------------------------------------------------------
+    # H2: Response time differs across difficulty
+    # ---------------------------------------------------------------
+
+    time_groups = []
+
+    for difficulty in DIFFICULTIES:
+        values = _numeric(
+            responses.loc[
+                responses["difficulty"] == difficulty,
+                "response_time_seconds",
+            ]
+        ).dropna()
+
+        if len(values) > 0:
+            time_groups.append(values)
+
+    if len(time_groups) >= 2:
+        levene_stat, levene_p = stats.levene(
+            *time_groups,
+            center="median",
+        )
+
+        if levene_p < 0.05:
+            welch = sm_oneway.anova_oneway(
+                time_groups,
+                use_var="unequal",
+            )
+
+            result["H2_response_time"] = {
+                "test": "Welch ANOVA",
+                "statistic": float(
+                    welch.statistic
+                ),
+                "p_value": float(
+                    welch.pvalue
+                ),
+                "levene_p_value": levene_p,
+                "hypothesis": (
+                    "Response time differs across "
+                    "difficulty levels."
+                ),
+            }
+
+        else:
+            statistic, p_value = stats.f_oneway(
+                *time_groups
+            )
+
+            result["H2_response_time"] = {
+                "test": "One-way ANOVA",
+                "statistic": statistic,
+                "p_value": p_value,
+                "levene_p_value": levene_p,
+                "hypothesis": (
+                    "Response time differs across "
+                    "difficulty levels."
+                ),
+            }
+
+    # ---------------------------------------------------------------
+    # H3: Accuracy differs by question type
+    # ---------------------------------------------------------------
+
+    type_contingency = pd.crosstab(
+        responses["question_type"],
+        responses["is_correct"],
+    )
+
+    if (
+        type_contingency.shape[0] >= 2
+        and type_contingency.shape[1] >= 2
+    ):
+        chi2, p_value, dof, expected = (
+            stats.chi2_contingency(
+                type_contingency
+            )
+        )
+
+        result["H3_question_type_accuracy"] = {
+            "test": "Chi-square test of independence",
+            "statistic": chi2,
+            "p_value": p_value,
+            "degrees_of_freedom": dof,
+            "hypothesis": (
+                "Accuracy differs across question types."
+            ),
+        }
+
+    # ---------------------------------------------------------------
+    # H4: Difficulty and correctness association
+    # ---------------------------------------------------------------
+
+    difficulty_numeric = (
+        responses["difficulty"]
+        .map(
+            {
+                "easy": 1,
+                "medium": 2,
+                "hard": 3,
+            }
+        )
+    )
+
+    valid_h4 = (
+        difficulty_numeric.notna()
+        & responses["is_correct"].notna()
+    )
+
+    if valid_h4.sum() >= 3:
+        rho, p_value = stats.spearmanr(
+            difficulty_numeric[valid_h4],
+            responses.loc[
+                valid_h4,
+                "is_correct",
+            ].astype(int),
+        )
+
+        result["H4_difficulty_correctness"] = {
+            "test": "Spearman rank correlation",
+            "statistic": rho,
+            "p_value": p_value,
+            "hypothesis": (
+                "Greater difficulty is associated "
+                "with lower correctness."
+            ),
+        }
+
+    # ---------------------------------------------------------------
+    # H5: Response time and correctness
+    # ---------------------------------------------------------------
+
+    valid_h5 = (
+        responses["response_time_seconds"].notna()
+        & responses["is_correct"].notna()
+    )
+
+    if valid_h5.sum() >= 3:
+        rho, p_value = stats.spearmanr(
+            responses.loc[
+                valid_h5,
+                "response_time_seconds",
+            ],
+            responses.loc[
+                valid_h5,
+                "is_correct",
+            ].astype(int),
+        )
+
+        result["H5_response_time_correctness"] = {
+            "test": "Spearman rank correlation",
+            "statistic": rho,
+            "p_value": p_value,
+            "hypothesis": (
+                "Response time is associated "
+                "with correctness."
+            ),
+        }
+
+    return result
+
+
+# ---------------------------------------------------------------------------
+# Item analysis
+# ---------------------------------------------------------------------------
+
+def get_item_analysis(
+    responses: pd.DataFrame,
+) -> pd.DataFrame:
+    """Aggregate empirical performance at question level."""
+
+    if responses.empty:
+        return pd.DataFrame()
+
+    required = {
+        "question_id",
+        "question_type",
+        "difficulty",
+        "is_correct",
+        "response_time_seconds",
+    }
+
+    if not required.issubset(
+        responses.columns
+    ):
+        return pd.DataFrame()
+
+    result = (
+        responses
+        .groupby(
+            [
+                "question_id",
+                "question_type",
+                "difficulty",
+                "prompt",
+            ],
+            dropna=False,
+        )
+        .agg(
+            attempts=("is_correct", "count"),
+            accuracy=("is_correct", "mean"),
+            mean_response_time=(
+                "response_time_seconds",
+                "mean",
+            ),
+            median_response_time=(
+                "response_time_seconds",
+                "median",
+            ),
+        )
+        .reset_index()
+    )
+
+    return result.sort_values(
+        [
+            "accuracy",
+            "attempts",
+        ],
+        ascending=[
+            True,
+            False,
+        ],
+    )
+
+
+# ---------------------------------------------------------------------------
+# Interpretation helpers
+# ---------------------------------------------------------------------------
+
+def get_algorithmic_overview(
+    df: pd.DataFrame,
+) -> dict:
+    """
+    Return a concise set of validated headline findings
+    for the Analysis Overview page.
+    """
+
+    similarity_order = get_similarity_ordering(
+        df
+    )
+
+    ranking_order = get_ranking_ordering(
+        df
+    )
+
+    similarity_omnibus = (
+        get_similarity_omnibus_results(df)
+    )
+
+    ranking_omnibus = (
+        get_ranking_omnibus_results(df)
+    )
+
+    calibration = get_calibration_overall(
+        df
+    )
 
     return {
-        # Human performance
-        "human_summary": human_response_summary(
-            dataframe
+        "dataset_size": len(df),
+        "similarity_types": len(
+            SIMILARITY_QUESTION_TYPES
         ),
-        "human_by_difficulty": (
-            human_performance_by_difficulty(
-                dataframe
-            )
+        "ranking_types": len(
+            RANKING_QUESTION_TYPES
         ),
-
-        # Similarity analysis
-        "similarity_descriptive": (
-            similarity_descriptive_statistics(
-                dataframe
-            )
+        "similarity_ordering_success": int(
+            similarity_order[
+                "monotonic_easy_medium_hard"
+            ].sum()
         ),
-        "similarity_normality": (
-            similarity_normality_tests(
-                dataframe
-            )
+        "similarity_ordering_total": len(
+            similarity_order
         ),
-        "similarity_variance": (
-            similarity_variance_tests(
-                dataframe
-            )
+        "similarity_significant_fdr": int(
+            similarity_omnibus[
+                "significant_fdr"
+            ].sum()
         ),
-        "similarity_omnibus": (
-            similarity_omnibus_tests(
-                dataframe
-            )
+        "similarity_significant_total": len(
+            similarity_omnibus
         ),
-        "similarity_posthoc": (
-            similarity_pairwise_posthoc(
-                dataframe
-            )
+        "ranking_ordering_success": int(
+            ranking_order[
+                "monotonic_easy_medium_hard"
+            ].sum()
         ),
-        "similarity_calibration": (
-            similarity_calibration_analysis(
-                dataframe
-            )
+        "ranking_ordering_total": len(
+            ranking_order
         ),
-        "similarity_country_sensitivity": (
-            similarity_country_sensitivity(
-                dataframe
-            )
+        "ranking_significant_fdr": int(
+            ranking_omnibus[
+                "significant_fdr"
+            ].sum()
         ),
-
-        # Ranking analysis
-        "ranking_descriptive": (
-            ranking_descriptive_statistics(
-                dataframe
-            )
+        "ranking_significant_total": len(
+            ranking_omnibus
         ),
-        "ranking_normality": (
-            ranking_normality_tests(
-                dataframe
-            )
-        ),
-        "ranking_variance": (
-            ranking_variance_tests(
-                dataframe
-            )
-        ),
-        "ranking_omnibus": (
-            ranking_omnibus_tests(
-                dataframe
-            )
-        ),
-        "ranking_posthoc": (
-            ranking_pairwise_posthoc(
-                dataframe
-            )
-        ),
+        "calibration": calibration,
     }
