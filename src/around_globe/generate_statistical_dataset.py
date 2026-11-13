@@ -28,6 +28,9 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+import secrets
+from collections.abc import Callable
+
 from around_globe.config import (
     MASTER_DATASET_FILENAME,
     PROCESSED_DATA_DIR,
@@ -714,6 +717,7 @@ def build_question_record(
     rng_seed: int,
     attempt_number: int,
     experiment_question_id: int,
+    run_seed: int,
 ) -> dict:
     options = list(question.get("options", []))
     correct_answer = question.get("correct_answer")
@@ -770,6 +774,7 @@ def build_question_record(
             else "not_exposed_by_generator"
         ),
         "calibration_method_exposed_by_generator": False,
+        "run_seed": run_seed,
     }
 
     if target_row is not None:
@@ -953,8 +958,51 @@ def build_generation_summary(dataset: pd.DataFrame) -> pd.DataFrame:
     return summary
 
 
-def generate_dataset() -> None:
+def generate_dataset(
+        base_seed: int | None = BASE_SEED,
+        log_callback: Callable[[str], None] | None = None,
+        progress_callback: Callable[[int, int], None] | None = None,
+    ) -> dict:
+    
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+
+    run_seed = (
+        secrets.randbits(32)
+        if base_seed is None
+        else int(base_seed)
+    )
+
+    total_expected = (
+        len(QUESTION_TYPES)
+        * len(DIFFICULTIES)
+        * QUESTIONS_PER_CELL
+    )
+
+    def log(message: str) -> None:
+        """Print a message and forward it to the UI, if provided."""
+        print(message)
+
+        if log_callback is not None:
+            log_callback(message)
+
+    def update_progress() -> None:
+        """Send the current successful-question count to the UI."""
+        if progress_callback is not None:
+            progress_callback(len(records), total_expected)
+
+    log("=" * 72)
+    log("STATISTICAL QUESTION DATASET GENERATION")
+    log("=" * 72)
+    log(f"Run seed: {run_seed}")
+    log(
+        "Generation mode: "
+        f"{'Random' if base_seed is None else 'Reproducible'}"
+    )
+    log(f"Master dataset: {DATA_PATH}")
+    log(f"Question types: {len(QUESTION_TYPES)}")
+    log(f"Difficulty levels: {len(DIFFICULTIES)}")
+    log(f"Questions per type/difficulty: {QUESTIONS_PER_CELL}")
+    log(f"Expected successful questions: {total_expected:,}")
 
     if not DATA_PATH.exists():
         raise FileNotFoundError(
@@ -972,7 +1020,9 @@ def generate_dataset() -> None:
         "languages",
         "borders",
     }
+
     missing = sorted(required_columns - set(df.columns))
+
     if missing:
         raise ValueError(
             "Master dataset is missing required columns: "
@@ -1001,6 +1051,8 @@ def generate_dataset() -> None:
     generation_cell_counts = Counter()
     global_attempt_counter = 0
 
+    update_progress()
+
     for question_type in QUESTION_TYPES:
         for difficulty_index, difficulty in enumerate(DIFFICULTIES):
             cell_key = (question_type, difficulty)
@@ -1013,6 +1065,11 @@ def generate_dataset() -> None:
                 f"Generating {QUESTIONS_PER_CELL} questions..."
             )
 
+            log(
+                f"[{question_type} | {difficulty}] "
+                f"Generating {QUESTIONS_PER_CELL} questions..."
+            )
+
             while (
                 successful_in_cell < QUESTIONS_PER_CELL
                 and attempts_in_cell < MAX_ATTEMPTS_PER_CELL
@@ -1021,12 +1078,12 @@ def generate_dataset() -> None:
                 attempts_in_cell += 1
                 global_attempt_counter += 1
 
-                # Deterministic but distinct random stream for every attempt.
                 rng_seed = (
-                    BASE_SEED
+                    run_seed
                     + global_attempt_counter * 1009
                     + difficulty_index * 37
                 )
+
                 rng = np.random.default_rng(rng_seed)
 
                 stage = "generate_question"
@@ -1050,6 +1107,7 @@ def generate_dataset() -> None:
                         rng_seed=rng_seed,
                         attempt_number=attempts_in_cell,
                         experiment_question_id=experiment_question_id,
+                        run_seed=run_seed,
                     )
 
                     records.append(row)
@@ -1057,6 +1115,10 @@ def generate_dataset() -> None:
                     generation_cell_counts[cell_key] += 1
                     experiment_question_id += 1
                     consecutive_failures = 0
+
+                    # Update the progress bar every 10 successful questions.
+                    if len(records) % 10 == 0 or len(records) == total_expected:
+                        update_progress()
 
                 except Exception as error:
                     failures.append({
@@ -1068,12 +1130,33 @@ def generate_dataset() -> None:
                         "error_type": type(error).__name__,
                         "error_message": str(error),
                     })
+
+                    log(
+                        f"  Generation failure | "
+                        f"{question_type} | {difficulty} | "
+                        f"Attempt {attempts_in_cell}: "
+                        f"{type(error).__name__}: {error}"
+                    )
+
                     consecutive_failures += 1
 
             print(
                 f"    Generated {successful_in_cell}/{QUESTIONS_PER_CELL} "
                 f"after {attempts_in_cell} attempts."
             )
+
+            log(
+                f"    Generated {successful_in_cell}/{QUESTIONS_PER_CELL} "
+                f"after {attempts_in_cell} attempts."
+            )
+
+            update_progress()
+
+            if progress_callback is not None:
+                progress_callback(
+                    len(records),
+                    total_expected,
+                )
 
     dataset = pd.DataFrame(records)
     dataset = add_repeated_target_information(dataset)
@@ -1107,6 +1190,18 @@ def generate_dataset() -> None:
     print()
     print("Generated count by question type and difficulty:")
 
+    log("")
+    log("=" * 72)
+    log("GENERATION FINISHED")
+    log("=" * 72)
+    log(f"Run seed: {run_seed}")
+    log(f"Successful questions: {actual_total:,}/{total_expected:,}")
+    log(f"Failed attempts: {len(failures_df):,}")
+    log(f"Complete dataset: {complete}")
+
+    log("")
+    log("Generated count by question type and difficulty:")
+
     if not summary.empty:
         print(
             summary[
@@ -1127,6 +1222,12 @@ def generate_dataset() -> None:
     print(f"  Summary: {SUMMARY_PATH}")
     print(f"  Failures: {FAILURE_PATH}")
 
+    log("")
+    log("Files written:")
+    log(f"  Dataset: {OUTPUT_PATH}")
+    log(f"  Summary: {SUMMARY_PATH}")
+    log(f"  Failures: {FAILURE_PATH}")
+
     if not complete:
         print()
         print(
@@ -1134,6 +1235,23 @@ def generate_dataset() -> None:
             "before using it for inferential statistical tests."
         )
 
+        log("")
+        log(
+            "WARNING: The dataset is incomplete. Check the failures CSV "
+            "before using it for inferential statistical tests."
+        )
+    
+    return {
+        "run_seed": run_seed,
+        "generation_mode": (
+            "random" if base_seed is None else "reproducible"
+        ),
+        "generated_questions": actual_total,
+        "expected_questions": total_expected,
+        "failed_attempts": len(failures_df),
+        "complete": complete,
+    }
+
 
 if __name__ == "__main__":
-    generate_dataset()
+    generate_dataset(base_seed=20261106)

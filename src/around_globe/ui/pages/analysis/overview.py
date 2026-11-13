@@ -25,6 +25,180 @@ from around_globe.ui.components.charts import (
     COLORS,
 )
 
+from around_globe.generate_statistical_dataset import (
+    BASE_SEED,
+    generate_dataset,
+)
+
+def _render_dataset_generation() -> None:
+    """Render controls for generating the statistical question dataset."""
+
+    st.subheader("Statistical dataset generation")
+
+    st.markdown(
+        """
+        Generate a new experimental dataset for the algorithmic
+        statistical analysis. You can generate a fresh random dataset
+        or use a fixed seed to reproduce a previous generation run.
+        """
+    )
+
+    generation_mode = st.radio(
+        "Generation mode",
+        options=["Random", "Reproducible"],
+        index=0,
+        horizontal=True,
+        key="statistical_generation_mode",
+        help=(
+            "Random generates a new seed for each run. "
+            "Reproducible uses the seed specified below."
+        ),
+    )
+
+    if generation_mode == "Reproducible":
+        seed = int(
+            st.number_input(
+                "Random seed",
+                min_value=0,
+                max_value=2**63 - 1,
+                value=BASE_SEED,
+                step=1,
+                key="statistical_generation_seed",
+                help=(
+                    "Using the same seed, master dataset, code, and "
+                    "dependencies should reproduce the same generation."
+                ),
+            )
+        )
+        base_seed = seed
+    else:
+        base_seed = None
+
+    st.caption(
+        "The generation process creates 200 questions for each "
+        "question-type and difficulty combination."
+    )
+
+    if not st.button(
+        "Generate statistical dataset",
+        type="primary",
+        width="stretch",
+        key="generate_statistical_dataset",
+    ):
+        return
+
+    logs: list[str] = []
+
+    status = st.status(
+        "Preparing statistical dataset generation...",
+        expanded=True,
+    )
+
+    progress_bar = st.progress(
+        0.0,
+        text="Generated 0 questions",
+    )
+
+    log_placeholder = st.empty()
+
+    def on_log(message: str) -> None:
+        """Display recent generator messages in the Streamlit page."""
+        logs.append(message)
+
+        # Keep the display manageable while retaining recent diagnostics.
+        log_placeholder.code(
+            "\n".join(logs[-100:]),
+            language="text",
+        )
+
+    def on_progress(done: int, total: int) -> None:
+        """Update the question-generation progress bar."""
+        fraction = done / total if total else 0.0
+
+        progress_bar.progress(
+            min(fraction, 1.0),
+            text=f"Generated {done:,} of {total:,} questions",
+        )
+
+        status.update(
+            label=f"Generating dataset: {done:,}/{total:,} questions",
+            state="running",
+        )
+
+    try:
+        result = generate_dataset(
+            base_seed=base_seed,
+            log_callback=on_log,
+            progress_callback=on_progress,
+        )
+
+        # The analysis loader may cache the CSV contents.
+        # Clear cached data so subsequent analysis reads the new files.
+        st.cache_data.clear()
+
+        if result["complete"]:
+            status.update(
+                label="Dataset generation completed successfully.",
+                state="complete",
+                expanded=True,
+            )
+            st.success(
+                "The statistical question dataset was generated successfully."
+            )
+        else:
+            status.update(
+                label="Dataset generation finished with incomplete output.",
+                state="error",
+                expanded=True,
+            )
+            st.warning(
+                "The dataset is incomplete. Review the generation "
+                "failures before using it for inferential statistical tests."
+            )
+
+        st.markdown("**Generation summary**")
+
+        display_metric_row(
+            [
+                (
+                    "Generated questions",
+                    f"{result['generated_questions']:,}",
+                ),
+                (
+                    "Expected questions",
+                    f"{result['expected_questions']:,}",
+                ),
+                (
+                    "Failed attempts",
+                    f"{result['failed_attempts']:,}",
+                ),
+                (
+                    "Run seed",
+                    str(result["run_seed"]),
+                ),
+            ]
+        )
+
+        st.caption(
+            f"Generation mode: {result['generation_mode'].capitalize()}. "
+            f"Run seed: {result['run_seed']}."
+        )
+
+    except Exception as exc:
+        status.update(
+            label="Dataset generation failed.",
+            state="error",
+            expanded=True,
+        )
+
+        st.error(
+            f"Dataset generation failed: {type(exc).__name__}: {exc}"
+        )
+
+    st.divider()
+
+
+
 def render() -> None:
     """Render the analysis overview."""
 
@@ -41,10 +215,18 @@ def render() -> None:
         """
     )
 
+    # Keep this before loading the dataset. Users must be able to
+    # generate the dataset even when the statistical CSV does not exist.
+    _render_dataset_generation()
+
     try:
         df = load_statistical_dataset()
     except FileNotFoundError as exc:
-        st.error(str(exc))
+        st.warning(
+            "The statistical question dataset is not available yet. "
+            "Use the generation controls above to create it."
+        )
+        st.caption(str(exc))
         return
 
     quality = get_data_quality_summary(df)

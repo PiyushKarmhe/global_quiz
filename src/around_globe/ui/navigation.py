@@ -157,10 +157,97 @@ def render_main_navigation() -> None:
                 navigate_to("analysis")
                 st.rerun()
 
+def _style_analysis_navigation() -> None:
+    """
+    Apply green styling to the analysis segmented navigation.
+
+    Overrides Streamlit's default red/pink accent styling
+    for selected, hovered, and focused navigation options.
+    """
+
+    st.markdown(
+        """
+        <style>
+
+        /* Scope styles to the analysis navigation widget */
+        .st-key-analysis_navigation
+        [data-baseweb="button-group"] {
+            width: 100%;
+        }
+
+        /* Inactive options */
+        .st-key-analysis_navigation
+        [data-testid="stBaseButton-segmented_control"] {
+            background-color: #20252B !important;
+            color: #D8DEE4 !important;
+            border: 1px solid #3A4149 !important;
+            box-shadow: none !important;
+        }
+
+        /* Inactive option hover */
+        .st-key-analysis_navigation
+        [data-testid="stBaseButton-segmented_control"]:hover {
+            background-color: #263F30 !important;
+            color: #E8F5E9 !important;
+            border-color: #4F8A63 !important;
+        }
+
+        /* Selected option */
+        .st-key-analysis_navigation
+        [data-testid="stBaseButton-segmented_controlActive"] {
+            background-color: #28543A !important;
+            background-image: none !important;
+            color: #FFFFFF !important;
+            border: 1px solid #65A878 !important;
+            font-weight: 700 !important;
+            box-shadow: none !important;
+            outline: none !important;
+        }
+
+        /* Selected option hover */
+        .st-key-analysis_navigation
+        [data-testid="stBaseButton-segmented_controlActive"]:hover {
+            background-color: #326B49 !important;
+            color: #FFFFFF !important;
+            border-color: #80C995 !important;
+            box-shadow: none !important;
+        }
+
+        /* Remove red focus/active effects */
+        .st-key-analysis_navigation
+        [data-testid^="stBaseButton-segmented_control"]:focus,
+        .st-key-analysis_navigation
+        [data-testid^="stBaseButton-segmented_control"]:focus-visible,
+        .st-key-analysis_navigation
+        [data-testid^="stBaseButton-segmented_control"]:active {
+            outline: none !important;
+            box-shadow: none !important;
+        }
+
+        /* Preserve green background for focused selection */
+        .st-key-analysis_navigation
+        [data-testid="stBaseButton-segmented_controlActive"]:focus,
+        .st-key-analysis_navigation
+        [data-testid="stBaseButton-segmented_controlActive"]:focus-visible,
+        .st-key-analysis_navigation
+        [data-testid="stBaseButton-segmented_controlActive"]:active {
+            background-color: #326B49 !important;
+            color: #FFFFFF !important;
+            border-color: #80C995 !important;
+        }
+
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
 
 def render_analysis_navigation() -> None:
     """
-    Render navigation between analysis sections.
+    Render tab-like navigation between analysis sections.
+
+    Uses Streamlit's segmented control rather than radio
+    buttons to provide a compact tab-style interface while
+    preserving the existing analysis-page state.
     """
 
     if not ENABLE_ANALYSIS:
@@ -186,23 +273,22 @@ def render_analysis_navigation() -> None:
 
     page_keys = list(labels.keys())
 
-    selected_page = st.radio(
+    _style_analysis_navigation()
+
+    selected_page = st.segmented_control(
         "Analysis section",
         options=page_keys,
-        index=page_keys.index(
-            current_page
-        ),
+        default=current_page,
         format_func=lambda key: labels[key],
-        horizontal=True,
+        selection_mode="single",
+        width="stretch",
         label_visibility="collapsed",
         key="analysis_navigation",
     )
 
-    if selected_page != current_page:
+    if selected_page is not None and selected_page != current_page:
 
-        st.session_state.analysis_page = (
-            selected_page
-        )
+        navigate_to_analysis(selected_page)
 
         st.rerun()
 

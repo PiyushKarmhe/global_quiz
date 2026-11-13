@@ -1,4 +1,3 @@
-
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
@@ -8,11 +7,10 @@ name = "global_quiz"
 version = "0.1.0"
 description = "A data-driven geography quiz with difficulty-aware question generation"
 requires-python = ">=3.10"
-dependencies = [
-    "pandas>=2.2,<3.0",
-    "numpy>=1.26,<3.0",
-    "requests>=2.31,<3.0",
-]
+dynamic = ["dependencies"]
+
+[tool.setuptools.dynamic]
+dependencies = {file = ["requirements.txt"]}
 
 [tool.setuptools]
 package-dir = {"" = "src"}
