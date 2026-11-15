@@ -1,12 +1,13 @@
-
 """
 Leaderboard page for Around the Globe Quiz.
 
-Displays global quiz rankings, summary statistics and
-a highlighted leaderboard table.
+Displays a podium for the top three, summary tiles and a themed
+ranking table. All styling lives in ui/styles.py.
 """
 
 from __future__ import annotations
+
+from html import escape
 
 import pandas as pd
 import streamlit as st
@@ -19,145 +20,124 @@ from around_globe.leaderboard import (
 from around_globe.ui.layout import display_page_header
 
 
+MEDALS = {1: "🥇", 2: "🥈", 3: "🥉"}
+
+
+def _rank_value(rank: object) -> int:
+    try:
+        return int(rank)
+    except (TypeError, ValueError):
+        return 0
+
+
 def _format_rank(rank: object) -> str:
     """Add a medal to the first three leaderboard positions."""
 
-    try:
-        position = int(rank)
-    except (TypeError, ValueError):
-        return str(rank)
-
-    medals = {
-        1: "🥇",
-        2: "🥈",
-        3: "🥉",
-    }
-
-    medal = medals.get(position)
+    position = _rank_value(rank)
+    medal = MEDALS.get(position)
 
     if medal:
-        return f"{medal}  {position}"
+        return f"{medal}&nbsp;&nbsp;{position}"
 
-    return str(position)
-
-
-def _highlight_leaderboard_row(row: pd.Series) -> list[str]:
-    """Apply dark-theme-friendly highlighting to the top three."""
-
-    rank_text = str(row.get("Rank", ""))
-
-    try:
-        rank = int(rank_text.split()[-1])
-    except (ValueError, IndexError):
-        rank = 0
-
-    if rank == 1:
-        background = "#3D3520"
-        text_color = "#FFE8A3"
-    elif rank == 2:
-        background = "#30343A"
-        text_color = "#E6E9ED"
-    elif rank == 3:
-        background = "#3B2F27"
-        text_color = "#FFD8B5"
-    else:
-        background = ""
-        text_color = ""
-
-    if background:
-        return [
-            (
-                f"background-color: {background}; "
-                f"color: {text_color}; "
-                "font-weight: 600;"
-            )
-        ] * len(row)
-
-    return [""] * len(row)
+    return escape(str(rank))
 
 
-def _style_leaderboard(dataframe: pd.DataFrame):
-    """Create a dark-theme-friendly Pandas table for Streamlit."""
-
-    styled = (
-        dataframe.style
-        .apply(_highlight_leaderboard_row, axis=1)
-        .set_properties(
-            **{
-                "padding": "12px 10px",
-                "font-size": "14px",
-                "vertical-align": "middle",
-                "color": "#F1F3F5",
-            }
-        )
-        .set_table_styles(
-            [
-                {
-                    "selector": "th",
-                    "props": [
-                        ("background-color", "#252A31"),
-                        ("color", "#F1F3F5"),
-                        ("font-weight", "700"),
-                        ("padding", "13px 10px"),
-                        ("text-align", "left"),
-                    ],
-                },
-                {
-                    "selector": "td",
-                    "props": [
-                        ("border-bottom", "1px solid #3A4048"),
-                    ],
-                },
-            ]
-        )
-        .hide(axis="index")
+def _stat_tile(icon: str, value: str, label: str) -> str:
+    return (
+        '<div class="stat-tile">'
+        f'<div class="stat-icon">{icon}</div>'
+        f'<div class="stat-value">{escape(value)}</div>'
+        f'<div class="stat-label">{escape(label)}</div>'
+        "</div>"
     )
 
-    return styled
 
 def _display_summary(
     total_completed: int,
     unique_players: int,
     top_score: float,
 ) -> None:
-    """Display leaderboard summary metrics."""
+    """Display leaderboard summary tiles."""
 
-    st.markdown("### Leaderboard statistics")
+    tiles = [
+        _stat_tile("✅", f"{total_completed:,}", "Completed quizzes"),
+        _stat_tile("👥", f"{unique_players:,}", "Players"),
+        _stat_tile("🏆", f"{top_score:.1f}%", "Highest weighted score"),
+    ]
 
-    metric_columns = st.columns(3)
+    st.markdown(
+        f'<div class="stat-grid">{"".join(tiles)}</div>',
+        unsafe_allow_html=True,
+    )
 
-    with metric_columns[0]:
-        with st.container(border=True):
-            st.metric(
-                label="Completed quizzes",
-                value=f"{total_completed:,}",
-                help="Total number of completed quiz attempts.",
-            )
 
-    with metric_columns[1]:
-        with st.container(border=True):
-            st.metric(
-                label="Players",
-                value=f"{unique_players:,}",
-                help="Number of distinct player names.",
-            )
+def _podium_html(df: pd.DataFrame) -> str:
+    """Top-three podium. Skipped if expected columns are missing."""
 
-    with metric_columns[2]:
-        with st.container(border=True):
-            st.metric(
-                label="Highest weighted score",
-                value=f"{top_score:.1f}%",
-                help="Highest weighted percentage achieved.",
-            )
+    if "Player" not in df.columns or "Rank" not in df.columns:
+        return ""
+
+    score_col = "Weighted Score" if "Weighted Score" in df.columns else None
+    cards = []
+
+    for _, row in df.head(3).iterrows():
+        position = _rank_value(row["Rank"])
+        if position not in MEDALS:
+            continue
+
+        score = escape(str(row[score_col])) if score_col else ""
+        sub = ""
+        if "Accuracy" in df.columns:
+            sub = f"Accuracy {escape(str(row['Accuracy']))}"
+
+        cards.append(
+            f'<div class="podium-card p{position}">'
+            f'<div class="podium-medal">{MEDALS[position]}</div>'
+            f'<div class="podium-name">{escape(str(row["Player"]))}</div>'
+            f'<div class="podium-score">{score}</div>'
+            f'<div class="podium-sub">{sub}</div>'
+            "</div>"
+        )
+
+    return f'<div class="podium">{"".join(cards)}</div>' if cards else ""
+
+
+def _table_html(df: pd.DataFrame) -> str:
+    """Themed ranking table with highlighted top three."""
+
+    head = "".join(f"<th>{escape(str(c))}</th>" for c in df.columns)
+
+    body = []
+    for _, row in df.iterrows():
+        position = _rank_value(row.get("Rank"))
+        css = f"top-{position}" if position in MEDALS else ""
+
+        cells = []
+        for column in df.columns:
+            if column == "Rank":
+                cells.append(f"<td>{_format_rank(row[column])}</td>")
+            else:
+                cells.append(f"<td>{escape(str(row[column]))}</td>")
+
+        body.append(f'<tr class="{css}">{"".join(cells)}</tr>')
+
+    return (
+        '<div class="lb-wrap"><table class="lb-table">'
+        f"<thead><tr>{head}</tr></thead>"
+        f'<tbody>{"".join(body)}</tbody></table></div>'
+    )
 
 
 def _display_leaderboard_table(
     leaderboard: pd.DataFrame,
     total_completed: int,
 ) -> None:
-    """Display the ranked leaderboard table."""
+    """Display podium and ranked table."""
 
-    st.markdown("### 🏆 Top players")
+    st.markdown(
+        '<div class="section-title">🏅 Top players</div>',
+        unsafe_allow_html=True,
+    )
 
     st.caption(
         "The highest-ranked completed quiz attempts appear first."
@@ -169,48 +149,8 @@ def _display_leaderboard_table(
 
     display_df = leaderboard.copy()
 
-    # Convert numerical ranks into medal-labelled positions.
-    if "Rank" in display_df.columns:
-        display_df["Rank"] = display_df["Rank"].apply(_format_rank)
-
-    styled_df = _style_leaderboard(display_df)
-
-    st.dataframe(
-        styled_df,
-        hide_index=True,
-        width="stretch",
-        height=min(650, 42 * (len(display_df) + 1)),
-        column_config={
-            "Rank": st.column_config.TextColumn(
-                "Rank",
-                width="small",
-            ),
-            "Player": st.column_config.TextColumn(
-                "Player",
-                width="medium",
-            ),
-            "Weighted Score": st.column_config.TextColumn(
-                "Weighted Score",
-                width="medium",
-            ),
-            "Accuracy": st.column_config.TextColumn(
-                "Accuracy",
-                width="small",
-            ),
-            "Correct": st.column_config.NumberColumn(
-                "Correct",
-                width="small",
-            ),
-            "Questions": st.column_config.NumberColumn(
-                "Questions",
-                width="small",
-            ),
-            "Completed": st.column_config.TextColumn(
-                "Completed",
-                width="medium",
-            ),
-        },
-    )
+    st.markdown(_podium_html(display_df), unsafe_allow_html=True)
+    st.markdown(_table_html(display_df), unsafe_allow_html=True)
 
     if total_completed > len(display_df):
         st.caption(
@@ -220,43 +160,48 @@ def _display_leaderboard_table(
 
 
 def _display_empty_state() -> None:
-    """Display a friendly message when no quizzes exist."""
+    """Friendly message when no quizzes exist."""
 
-    with st.container(border=True):
-        st.markdown(
-            """
-            <div style="text-align:center; padding:25px 10px;">
-                <div style="font-size:48px;">🏆</div>
-                <h3>No rankings yet</h3>
-                <p style="color:#777;">
-                    Complete your first quiz to appear on the
-                    global leaderboard.
-                </p>
+    st.markdown(
+        """
+        <div class="empty-state">
+            <div style="font-size:3rem; margin-bottom:.4rem;">🏆</div>
+            <div style="color:#fff; font-size:1.2rem; font-weight:650;">
+                No rankings yet
             </div>
-            """,
-            unsafe_allow_html=True,
-        )
+            <p>Complete your first quiz to appear on the global leaderboard.</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 def _display_navigation() -> None:
-    """Display navigation buttons at the bottom of the page."""
+    """Navigation buttons at the bottom of the page."""
 
     st.divider()
 
-    if ENABLE_ANALYSIS:
-        navigation_columns = st.columns(2)
-    else:
-        navigation_columns = st.columns(1)
+    columns = st.columns(2 if ENABLE_ANALYSIS else 1)
 
-    with navigation_columns[0]:
-        if st.button("← Back to Home", width="stretch"):
+    with columns[0]:
+        if st.button(
+            "Back to Home",
+            icon=":material/arrow_back:",
+            width="stretch",
+            key="lb_back_home",
+        ):
             st.session_state.current_page = "home"
             st.session_state.show_leaderboard = False
             st.rerun()
 
     if ENABLE_ANALYSIS:
-        with navigation_columns[1]:
-            if st.button("📊 View Analysis", width="stretch"):
+        with columns[1]:
+            if st.button(
+                "View Analysis",
+                icon=":material/bar_chart:",
+                width="stretch",
+                key="lb_view_analysis",
+            ):
                 st.session_state.current_page = "analysis"
                 st.session_state.show_analysis = True
                 st.session_state.show_leaderboard = False
@@ -266,49 +211,44 @@ def _display_navigation() -> None:
 def render() -> None:
     """Render the global completed-quiz leaderboard."""
 
-    display_page_header(
-        "🏆 Global Leaderboard",
-        "See how players around the world are performing.",
-    )
+    with st.container(key="leaderboard-glass"):
 
-    st.write("")
-
-    raw_leaderboard = load_leaderboard()
-
-    if raw_leaderboard.empty:
-        _display_empty_state()
-
-    else:
-        total_completed = len(raw_leaderboard)
-
-        unique_players = raw_leaderboard[
-            "player_name"
-        ].nunique()
-
-        score_values = pd.to_numeric(
-            raw_leaderboard["weighted_percentage"],
-            errors="coerce",
+        display_page_header(
+            "🏆 Global Leaderboard",
+            "See how players around the world are performing.",
         )
 
-        top_score = (
-            float(score_values.max())
-            if score_values.notna().any()
-            else 0.0
-        )
+        raw_leaderboard = load_leaderboard()
 
-        _display_summary(
-            total_completed=total_completed,
-            unique_players=unique_players,
-            top_score=top_score,
-        )
+        if raw_leaderboard.empty:
+            _display_empty_state()
 
-        st.divider()
+        else:
+            total_completed = len(raw_leaderboard)
+            unique_players = raw_leaderboard["player_name"].nunique()
 
-        leaderboard = get_display_leaderboard(limit=20)
+            score_values = pd.to_numeric(
+                raw_leaderboard["weighted_percentage"],
+                errors="coerce",
+            )
 
-        _display_leaderboard_table(
-            leaderboard=leaderboard,
-            total_completed=total_completed,
-        )
+            top_score = (
+                float(score_values.max())
+                if score_values.notna().any()
+                else 0.0
+            )
 
-    _display_navigation()
+            _display_summary(
+                total_completed=total_completed,
+                unique_players=unique_players,
+                top_score=top_score,
+            )
+
+            leaderboard = get_display_leaderboard(limit=20)
+
+            _display_leaderboard_table(
+                leaderboard=leaderboard,
+                total_completed=total_completed,
+            )
+
+        _display_navigation()

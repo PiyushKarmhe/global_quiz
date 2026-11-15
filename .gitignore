@@ -33,3 +33,5 @@ Thumbs.db
 build/
 dist/
 *.egg-info/
+
+src/around_globe/ui/assets/video*.mp4

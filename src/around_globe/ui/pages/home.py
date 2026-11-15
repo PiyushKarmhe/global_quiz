@@ -10,114 +10,129 @@ import streamlit as st
 
 from around_globe.config import (
     ENABLE_ANALYSIS,
-    ENABLE_DEBUG_PANEL,
     ENABLE_LEADERBOARD,
 )
 
+# Emoji icons render reliably through st.html and need no sanitising.
+_FEATURES = [
+    ("🌎", "Explore the World", "Countries, capitals, flags and borders"),
+    ("🧠", "Test Your Knowledge", "Questions across several difficulty levels"),
+    ("📊", "Track Your Score", "See how your results improve over time"),
+]
+
+
+def _feature_strip_html() -> str:
+    items = "".join(
+        f"""
+        <div class="feature-item">
+            <div class="feature-icon">{icon}</div>
+            <div class="feature-body">
+                <div class="feature-title">{title}</div>
+                <div class="feature-text">{text}</div>
+            </div>
+        </div>"""
+        for icon, title, text in _FEATURES
+    )
+    return f'<div class="feature-strip">{items}</div>'
+
+
 def render_home(
-    start_quiz_callback: Callable[
-        [str, int],
-        None,
-    ],
+    start_quiz_callback: Callable[[str, int], None],
 ) -> None:
     """
-    Render the quiz start page.
+    Render the home page inside the main glass panel.
 
     Parameters
     ----------
     start_quiz_callback:
-        Callback used to create and initialise
-        a new quiz session.
+        Callback used to create and initialise a new quiz session.
     """
 
-    st.markdown(
-        "## Welcome!"
-    )
+    with st.container(key="home-glass"):
 
-    st.write(
-        "Enter your name to begin the quiz."
-    )
+        # Hero
+        st.markdown(
+            """
+            <div class="home-welcome">Ready to explore the world?</div>
+            <div class="home-description">
+                Answer questions about countries, capitals, flags, borders
+                and global statistics, and see how much you really know
+                about our planet.
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
-    player_name = st.text_input(
-        "Player name",
-        placeholder="Enter your name",
-        max_chars=80,
-    )
+        # Player configuration
+        input_col, select_col = st.columns([1.6, 1], gap="medium")
 
-    question_count = st.selectbox(
-        "Number of questions",
-        options=[5, 10, 15, 20],
-        index=1,
-    )
-
-    start_clicked = st.button(
-        "🌍 Start Quiz",
-        type="primary",
-        width="stretch",
-    )
-
-    if start_clicked:
-
-        if not player_name.strip():
-
-            st.error(
-                "Please enter your name "
-                "before starting the quiz."
+        with input_col:
+            player_name = st.text_input(
+                "Player name",
+                placeholder="Enter your name",
+                max_chars=80,
+                key="home_player_name",
             )
 
-        else:
+        with select_col:
+            question_count = st.selectbox(
+                "Number of questions",
+                options=[5, 10, 15, 20],
+                index=1,
+                key="home_question_count",
+            )
 
-            with st.spinner(
-                "Preparing your quiz..."
-            ):
+        st.write("")
 
-                start_quiz_callback(
-                    player_name=player_name,
-                    question_count=question_count,
-                )
+        # Primary action
+        start_clicked = st.button(
+            "Start Your Adventure",
+            type="primary",
+            width="stretch",
+            key="home_start_quiz",
+        )
 
-            st.rerun()
-    
-    st.subheader(
-        "Explore"
-    )
-
-    nav_col1, nav_col2 = st.columns(2)
-
-    with nav_col1:
-
-        if ENABLE_LEADERBOARD:
-
-            if st.button(
-                "🏆 Leaderboard",
-                width="stretch",
-            ):
-
-                st.session_state.current_page = (
-                    "leaderboard"
-                )
-
-                st.session_state.show_leaderboard = (
-                    True
-                )
-
+        if start_clicked:
+            if not player_name.strip():
+                st.error("Enter your name to start the quiz.")
+            else:
+                with st.spinner("Preparing your quiz..."):
+                    start_quiz_callback(
+                        player_name=player_name.strip(),
+                        question_count=question_count,
+                    )
                 st.rerun()
 
-    with nav_col2:
+        # Feature cards (informational, not interactive)
+        st.html(_feature_strip_html())
 
-        if ENABLE_ANALYSIS:
+        # Secondary navigation
+        if ENABLE_LEADERBOARD or ENABLE_ANALYSIS:
+            st.markdown(
+                '<div class="section-title">Explore more</div>',
+                unsafe_allow_html=True,
+            )
 
-            if st.button(
-                "📊 Analysis",
+        nav_col1, nav_col2 = st.columns(2)
+
+        with nav_col1:
+            if ENABLE_LEADERBOARD and st.button(
+                "Leaderboard",
+                icon=":material/emoji_events:",
                 width="stretch",
+                key="home_leaderboard",
             ):
+                st.session_state.current_page = "leaderboard"
+                st.session_state.show_leaderboard = True
+                st.rerun()
 
-                st.session_state.current_page = (
-                    "analysis"
-                )
-
-                st.session_state.show_analysis = (
-                    True
-                )
-
+        with nav_col2:
+            if ENABLE_ANALYSIS and st.button(
+                "Performance",
+                icon=":material/bar_chart:",
+                width="stretch",
+                key="home_analysis",
+            ):
+                st.session_state.current_page = "analysis"
+                st.session_state.show_analysis = True
                 st.rerun()

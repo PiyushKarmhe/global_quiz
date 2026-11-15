@@ -60,7 +60,7 @@ def _render_dataset_generation() -> None:
             st.number_input(
                 "Random seed",
                 min_value=0,
-                max_value=2**63 - 1,
+                max_value=2**53 - 1,
                 value=BASE_SEED,
                 step=1,
                 key="statistical_generation_seed",
