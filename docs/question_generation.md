@@ -159,17 +159,17 @@ DEFAULT_N_OPTIONS = 4
 
 Every generated question contains exactly:
 
-\[
+$$
 4
-\]
+$$
 
 answer options.
 
 Therefore:
 
-\[
+$$
 1\text{ correct answer}+3\text{ distractors}=4\text{ options}
-\]
+$$
 
 This is a central invariant of the module.
 
@@ -187,9 +187,9 @@ DIFFICULTY_PRIORS = {
 
 The probabilities sum to:
 
-\[
+$$
 0.40+0.40+0.20=1.00
-\]
+$$
 
 Thus, when the caller does not specify a difficulty, the default distribution is:
 
@@ -343,13 +343,13 @@ Otherwise it is considered usable.
 
 Conceptually:
 
-\[
+$$
 \text{valid}(x)=
 \begin{cases}
 0 & x\text{ missing or blank}\\
 1 & \text{otherwise}
 \end{cases}
-\]
+$$
 
 This is used throughout the module to prevent invalid answer options from entering the final MCQ.
 
@@ -464,23 +464,23 @@ rng.choice(
 
 For:
 
-\[
+$$
 D\in\{\text{easy},\text{medium},\text{hard}\}
-\]
+$$
 
 the default prior distribution is:
 
-\[
+$$
 P(D=\text{easy})=0.40
-\]
+$$
 
-\[
+$$
 P(D=\text{medium})=0.40
-\]
+$$
 
-\[
+$$
 P(D=\text{hard})=0.20
-\]
+$$
 
 ---
 
@@ -522,9 +522,9 @@ This is the generic option-construction helper.
 
 Its job is to produce:
 
-\[
+$$
 n_{\text{options}}
-\]
+$$
 
 unique answers containing exactly one correct answer.
 
@@ -548,15 +548,15 @@ The correct answer is explicitly excluded from the distractor pool.
 
 For:
 
-\[
+$$
 n=4
-\]
+$$
 
 the required number of distractors is:
 
-\[
+$$
 n-1=3
-\]
+$$
 
 The function checks whether enough unique candidates exist.
 
@@ -586,15 +586,15 @@ so the same answer cannot appear twice.
 
 The function checks:
 
-\[
+$$
 |\text{unique options}|=n_{\text{options}}
-\]
+$$
 
 and:
 
-\[
+$$
 \text{count(correct)}=1
-\]
+$$
 
 If either condition fails, a `ValueError` is raised.
 
@@ -638,9 +638,9 @@ and raises an error if any are absent.
 
 The module requires:
 
-\[
+$$
 |\text{options}|=4
-\]
+$$
 
 Otherwise:
 
@@ -673,9 +673,9 @@ The normalized correct answer must occur in the normalized option list.
 
 Thus the invariant is:
 
-\[
+$$
 \text{correct answer}\in\text{options}
-\]
+$$
 
 If not, generation fails.
 
@@ -777,9 +777,9 @@ n_distractors = DEFAULT_N_OPTIONS - 1
 
 Therefore:
 
-\[
+$$
 3
-\]
+$$
 
 distractors are generated.
 
@@ -1326,9 +1326,9 @@ The requested column must exist.
 
 ### Number of options
 
-\[
+$$
 n_{\text{options}}\ge2
-\]
+$$
 
 ### Reference value
 
@@ -1338,9 +1338,9 @@ The target country must have a valid numeric value.
 
 At least:
 
-\[
+$$
 n_{\text{options}}-1
-\]
+$$
 
 valid alternative countries must exist.
 
@@ -1361,7 +1361,7 @@ is calculated.
 
 The underlying similarity model is the log-scale model implemented in `distractors.py`:
 
-\[
+$$
 S(a,b)
 =
 \exp\left(
@@ -1369,7 +1369,7 @@ S(a,b)
 |\log_{10}(a)-\log_{10}(b)|
 }{\sigma}
 \right)
-\]
+$$
 
 This measures relative numerical closeness rather than raw absolute difference.
 
@@ -1387,15 +1387,15 @@ from the distractor module.
 
 The similarity values are converted into an array:
 
-\[
+$$
 S_1,S_2,\ldots,S_n
-\]
+$$
 
 and the target is:
 
-\[
+$$
 T_d=Q_{p_d}(S)
-\]
+$$
 
 where:
 
@@ -1426,19 +1426,19 @@ This converts candidate similarity into sampling probabilities.
 
 The conceptual model is:
 
-\[
+$$
 P_i
 \propto
 \exp\left(
 -\frac{(S_i-T)^2}{2\tau^2}
 \right)
-\]
+$$
 
 where:
 
-- \(S_i\) = candidate similarity;
-- \(T\) = target similarity;
-- \(\tau=0.20\) = temperature.
+- $S_i$ = candidate similarity;
+- $T$ = target similarity;
+- $\tau=0.20$ = temperature.
 
 Candidates close to the target are more likely to be selected.
 
@@ -1448,9 +1448,9 @@ Candidates close to the target are more likely to be selected.
 
 The number of distractors is:
 
-\[
+$$
 4-1=3
-\]
+$$
 
 They are sampled without replacement.
 
@@ -1644,17 +1644,17 @@ is called.
 
 Thus the default distribution is:
 
-\[
+$$
 P(E)=0.40
-\]
+$$
 
-\[
+$$
 P(M)=0.40
-\]
+$$
 
-\[
+$$
 P(H)=0.20
-\]
+$$
 
 If a difficulty is explicitly supplied, it is validated against:
 
@@ -1759,29 +1759,29 @@ This connects the selected difficulty level to the baseline difficulty of each q
 
 The exact probability model is implemented in `difficulty.py`.
 
-For each eligible question type \(i\), it considers:
+For each eligible question type $i$, it considers:
 
-- baseline difficulty \(b_i\);
-- target difficulty \(t\);
-- optional type weight \(w_i\);
+- baseline difficulty $b_i$;
+- target difficulty $t$;
+- optional type weight $w_i$;
 - temperature.
 
 The logit is:
 
-\[
+$$
 z_i=
 \log(w_i)
 -
 \frac{|b_i-t|}{T}
-\]
+$$
 
 and softmax converts these logits to:
 
-\[
+$$
 P_i=
 \frac{e^{z_i}}
 {\sum_j e^{z_j}}
-\]
+$$
 
 Thus question types whose baseline difficulty is closer to the requested difficulty receive higher probability.
 
@@ -1835,7 +1835,7 @@ and the selected answer column to be valid.
 
 The mask is conceptually:
 
-\[
+$$
 \text{valid country}
 =
 \text{country name exists}
@@ -1843,7 +1843,7 @@ The mask is conceptually:
 \text{answer exists}
 \land
 \text{answer not blank}
-\]
+$$
 
 Only countries satisfying this condition are eligible as target countries.
 
@@ -2016,9 +2016,9 @@ This is the batch-generation wrapper.
 
 It generates:
 
-\[
+$$
 n
-\]
+$$
 
 questions by repeatedly calling:
 
@@ -2032,9 +2032,9 @@ generate_question()
 
 The function validates:
 
-\[
+$$
 n_{\text{questions}}\ge1
-\]
+$$
 
 Then:
 
@@ -2049,9 +2049,9 @@ generates each question.
 
 The question IDs therefore start at:
 
-\[
+$$
 1
-\]
+$$
 
 and increase sequentially.
 
@@ -2117,13 +2117,13 @@ Examples:
 
 The core relationship is:
 
-\[
+$$
 \text{higher distractor similarity}
 \rightarrow
 \text{more plausible alternatives}
 \rightarrow
 \text{greater intended difficulty}
-\]
+$$
 
 ## Ranking-based question types
 
@@ -2139,11 +2139,11 @@ Examples:
 
 The relationship is:
 
-\[
+$$
 \text{closer numeric values}
 \rightarrow
 \text{harder ranking discrimination}
-\]
+$$
 
 ---
 
@@ -2162,9 +2162,9 @@ The statistical validation notebook separately evaluates whether generated quest
 
 The current experimental design contains:
 
-\[
+$$
 13\times3\times200=7800
-\]
+$$
 
 questions.
 
@@ -2208,17 +2208,17 @@ For similarity-based questions, each distractor may have an associated similarit
 
 Therefore one question may produce:
 
-\[
+$$
 S_{q1},S_{q2},S_{q3}
-\]
+$$
 
 The primary question-level similarity can be:
 
-\[
+$$
 \bar S_q
 =
 \frac{S_{q1}+S_{q2}+S_{q3}}{3}
-\]
+$$
 
 The question remains the unit of observation.
 
@@ -2361,11 +2361,11 @@ If the distractors were also European countries, there would be multiple correct
 
 Therefore the candidate filter requires:
 
-\[
+$$
 \text{candidate continent}
 \ne
 \text{target continent}
-\]
+$$
 
 At the same time, continent similarity is excluded from the difficulty calculation because the continent is explicitly given in the question.
 
@@ -2381,17 +2381,17 @@ This question type has two separate selection problems:
 
 Must be:
 
-\[
+$$
 \text{actual neighbour}
-\]
+$$
 
 ### Distractors
 
 Must be:
 
-\[
+$$
 \text{non-neighbours}
-\]
+$$
 
 Therefore the generator first constructs the correct answer from actual border relationships and then constructs distractors from countries that do not share a border.
 
@@ -2430,11 +2430,11 @@ For ranking questions, the reference country determines the similarity distribut
 
 But the final correct answer is:
 
-\[
+$$
 \arg\max_i x_i
-\]
+$$
 
-where \(x_i\) is the numeric value of option \(i\).
+where $x_i$ is the numeric value of option $i$.
 
 Therefore:
 
@@ -2520,37 +2520,37 @@ This layered approach is preferable to relying on a single validation step at th
 
 Let:
 
-- \(N\) = number of countries;
-- \(F\) = number of similarity features;
-- \(K\) = number of options.
+- $N$ = number of countries;
+- $F$ = number of similarity features;
+- $K$ = number of options.
 
 For country similarity:
 
-\[
+$$
 O(NF)
-\]
+$$
 
 Since the number of features is fixed at a small value, this is effectively:
 
-\[
+$$
 O(N)
-\]
+$$
 
 per candidate-pool construction.
 
 For numeric ranking:
 
-\[
+$$
 O(N)
-\]
+$$
 
 candidate similarity calculations are required.
 
-For batch generation of \(Q\) questions, the approximate cost is:
+For batch generation of $Q$ questions, the approximate cost is:
 
-\[
+$$
 O(QN)
-\]
+$$
 
 for the main candidate-scanning component, ignoring small constant factors and retries.
 
@@ -2571,9 +2571,9 @@ The generator primarily maintains:
 
 For `generate_questions()`, the returned list contains:
 
-\[
+$$
 O(Q)
-\]
+$$
 
 question objects, while the DataFrame remains the main memory consumer.
 
@@ -2601,9 +2601,9 @@ Question assembly lives here.
 
 Every question must have:
 
-\[
+$$
 4
-\]
+$$
 
 unique options and exactly one correct answer.
 
@@ -2938,7 +2938,7 @@ The project uses the generator to create a balanced experimental dataset.
 
 The design is:
 
-\[
+$$
 13
 \times
 3
@@ -2946,7 +2946,7 @@ The design is:
 200
 =
 7800
-\]
+$$
 
 questions.
 
@@ -2990,11 +2990,11 @@ For example, a hard question is constructed to contain highly similar alternativ
 
 That does not automatically imply:
 
-\[
+$$
 \text{human accuracy}_{hard}
 <
 \text{human accuracy}_{easy}
-\]
+$$
 
 That empirical question belongs to the human-performance analysis.
 
@@ -3057,21 +3057,21 @@ The complete architecture can be summarized mathematically as:
 
 ### Difficulty selection
 
-\[
+$$
 D\sim P(D)
-\]
+$$
 
 with:
 
-\[
+$$
 P(E)=0.40,\quad
 P(M)=0.40,\quad
 P(H)=0.20
-\]
+$$
 
 ### Question-type selection
 
-\[
+$$
 P(Q_i)
 =
 \operatorname{softmax}
@@ -3080,11 +3080,11 @@ P(Q_i)
 -
 \frac{|b_i-t_D|}{T}
 \right)
-\]
+$$
 
 ### Country similarity
 
-\[
+$$
 S(A,B)
 =
 \frac{
@@ -3092,19 +3092,19 @@ S(A,B)
 }{
 \sum_f w_f
 }
-\]
+$$
 
 over available, non-excluded features.
 
 ### Difficulty calibration
 
-\[
+$$
 T_D=Q_{p_D}(S)
-\]
+$$
 
 ### Distractor probability
 
-\[
+$$
 P_i
 =
 \frac{
@@ -3117,29 +3117,29 @@ P_i
 -\frac{(S_j-T_D)^2}{2\tau^2}
 \right)
 }
-\]
+$$
 
 ### Sampling
 
-\[
+$$
 \text{distractors}
 \sim
 \operatorname{SampleWithoutReplacement}(P_i)
-\]
+$$
 
 ### Final MCQ validation
 
-\[
+$$
 |\text{options}|=4
-\]
+$$
 
-\[
+$$
 |\text{unique options}|=4
-\]
+$$
 
-\[
+$$
 \operatorname{count}(\text{correct answer})=1
-\]
+$$
 
 ---
 
@@ -3183,7 +3183,7 @@ The most important things to understand about `question_generator.py` are:
 
 In short:
 
-\[
+$$
 \boxed{
 \text{Dataset}
 \rightarrow
@@ -3199,6 +3199,6 @@ In short:
 \rightarrow
 \text{Complete MCQ}
 }
-\]
+$$
 
 That pipeline is the central role of `question_generator.py` in the Around the Globe Quiz architecture.

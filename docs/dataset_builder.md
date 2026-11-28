@@ -1265,9 +1265,9 @@ if df["country_name"].isna().any():
 
 For non-missing latitude values:
 
-\[
+$$
 -90 \leq latitude \leq 90
-\]
+$$
 
 This follows the valid geographic range for latitude.
 
@@ -1283,9 +1283,9 @@ latitude.between(-90, 90).all()
 
 For non-missing longitude values:
 
-\[
+$$
 -180 \leq longitude \leq 180
-\]
+$$
 
 The implementation checks:
 
@@ -1337,15 +1337,15 @@ Latitude and longitude have bounded domains.
 
 Latitude:
 
-\[
+$$
 -90^\circ \leq \phi \leq 90^\circ
-\]
+$$
 
 Longitude:
 
-\[
+$$
 -180^\circ \leq \lambda \leq 180^\circ
-\]
+$$
 
 These bounds are used as validation rules.
 
@@ -1357,9 +1357,9 @@ ISO3 is treated as a unique identifier.
 
 For a valid master dataset:
 
-\[
+$$
 \forall i \neq j,\quad ISO3_i \neq ISO3_j
-\]
+$$
 
 In other words, no two rows should represent the same ISO3 identifier.
 
@@ -1369,33 +1369,33 @@ In other words, no two rows should represent the same ISO3 identifier.
 
 The World Bank merge expects:
 
-\[
+$$
 ISO3 \rightarrow \text{one country record}
-\]
+$$
 
 and:
 
-\[
+$$
 ISO3 \rightarrow \text{one World Bank record}
-\]
+$$
 
 Therefore the merge relationship is:
 
-\[
+$$
 1:1
-\]
+$$
 
 rather than:
 
-\[
+$$
 1:N
-\]
+$$
 
 or:
 
-\[
+$$
 N:M
-\]
+$$
 
 This protects against accidental row multiplication.
 
@@ -1405,15 +1405,15 @@ This protects against accidental row multiplication.
 
 For each country and indicator, observations are ordered by year:
 
-\[
+$$
 y_1 > y_2 > y_3 > \cdots
-\]
+$$
 
 and the first valid observation is retained.
 
-Therefore, for country \(c\):
+Therefore, for country $c$:
 
-\[
+$$
 y_c^* =
 \max
 \left\{
@@ -1421,7 +1421,7 @@ y :
 \text{indicator}(c,y)
 \text{ is non-missing}
 \right\}
-\]
+$$
 
 The stored indicator value corresponds to that latest available valid year.
 
@@ -1751,9 +1751,9 @@ This means the final artifact—not merely the individual source datasets—is c
 
 Let:
 
-- \(C\) = number of country records;
-- \(W\) = number of World Bank observations;
-- \(K\) = number of World Bank indicators.
+- $C$ = number of country records;
+- $W$ = number of World Bank observations;
+- $K$ = number of World Bank indicators.
 
 The exact complexity depends on pandas' internal implementations, but conceptually:
 
@@ -1761,9 +1761,9 @@ The exact complexity depends on pandas' internal implementations, but conceptual
 
 The country records are processed once:
 
-\[
+$$
 O(C)
-\]
+$$
 
 apart from DataFrame operations.
 
@@ -1771,27 +1771,27 @@ apart from DataFrame operations.
 
 Each indicator requires processing its observations:
 
-\[
+$$
 O(W_k)
-\]
+$$
 
-for indicator \(k\).
+for indicator $k$.
 
-Across \(K\) indicators:
+Across $K$ indicators:
 
-\[
+$$
 O\left(\sum_{k=1}^{K} W_k\right)
-\]
+$$
 
 ### Latest-observation selection
 
 The World Bank data is sorted by year before duplicate ISO3 records are removed.
 
-For \(W\) observations, sorting is approximately:
+For $W$ observations, sorting is approximately:
 
-\[
+$$
 O(W\log W)
-\]
+$$
 
 ### Dataset merging
 
@@ -1801,9 +1801,9 @@ Pandas performs the relational merge using its internal join algorithms. The pra
 
 The dominant operation for the World Bank stage can be the sorting of historical observations:
 
-\[
+$$
 O(W\log W)
-\]
+$$
 
 ---
 

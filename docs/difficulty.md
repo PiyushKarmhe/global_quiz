@@ -219,17 +219,17 @@ DIFFICULTY_LEVELS = {
 
 Therefore:
 
-\[
+$$
 d_{\text{easy}} = 0.25
-\]
+$$
 
-\[
+$$
 d_{\text{medium}} = 0.50
-\]
+$$
 
-\[
+$$
 d_{\text{hard}} = 0.85
-\]
+$$
 
 The function `get_target_difficulty()` converts the categorical label into this numerical value.
 
@@ -308,29 +308,29 @@ def softmax(
 
 The mathematical definition is:
 
-\[
+$$
 P_i =
 \frac{e^{z_i/T}}
 {\sum_j e^{z_j/T}}
-\]
+$$
 
 where:
 
-- \(z_i\) is the logit for option \(i\)
-- \(T\) is the temperature
-- \(P_i\) is the resulting probability
+- $z_i$ is the logit for option $i$
+- $T$ is the temperature
+- $P_i$ is the resulting probability
 
 The probabilities satisfy:
 
-\[
+$$
 0 < P_i < 1
-\]
+$$
 
 and:
 
-\[
+$$
 \sum_i P_i = 1
-\]
+$$
 
 ---
 
@@ -381,15 +381,15 @@ before calculating exponentials.
 
 Instead of directly calculating:
 
-\[
+$$
 e^{z_i/T}
-\]
+$$
 
 it calculates:
 
-\[
+$$
 e^{z_i/T-\max(z/T)}
-\]
+$$
 
 This does **not change the resulting probability distribution**, because the same constant is subtracted from every logit.
 
@@ -418,9 +418,9 @@ Temperature must be positive.
 
 Temperature must therefore satisfy:
 
-\[
+$$
 T > 0
-\]
+$$
 
 ### Empty logits
 
@@ -469,32 +469,32 @@ are used.
 
 ## Mathematical transformation
 
-The function first converts each prior \(p_i\) into a logit:
+The function first converts each prior $p_i$ into a logit:
 
-\[
+$$
 z_i = \log(p_i)
-\]
+$$
 
 Then softmax is applied:
 
-\[
+$$
 P_i =
 \frac{e^{\log(p_i)/T}}
 {\sum_j e^{\log(p_j)/T}}
-\]
+$$
 
 At:
 
-\[
+$$
 T=1
-\]
+$$
 
 this simplifies to:
 
-\[
+$$
 P_i =
 \frac{p_i}{\sum_j p_j}
-\]
+$$
 
 Therefore, if the priors already sum to 1, the resulting probabilities are exactly the priors.
 
@@ -504,7 +504,7 @@ Therefore, if the priors already sum to 1, the resulting probabilities are exact
 
 Using the same softmax mechanism provides a unified probability-selection framework and allows temperature to modify how strongly the prior distribution is followed.
 
-For \(T \neq 1\), the distribution can become more concentrated or more uniform.
+For $T \neq 1$, the distribution can become more concentrated or more uniform.
 
 ---
 
@@ -698,9 +698,9 @@ Therefore, rows with missing values in any required field are excluded from the 
 
 The default minimum number of valid rows is:
 
-\[
+$$
 n_{\min}=4
-\]
+$$
 
 This is necessary because an MCQ requires enough distinct candidate values to construct four answer options.
 
@@ -855,15 +855,15 @@ Thus, eligibility is not based only on answer diversity.
 
 It requires both:
 
-\[
+$$
 \text{answer diversity}
-\]
+$$
 
 and
 
-\[
+$$
 \text{prompt diversity}
-\]
+$$
 
 ---
 
@@ -900,16 +900,16 @@ base_difficulty
 
 and calculates its absolute distance from the requested target:
 
-\[
+$$
 d_i =
 |b_i-t|
-\]
+$$
 
 where:
 
-- \(b_i\) = baseline difficulty of question type \(i\)
-- \(t\) = requested target difficulty
-- \(d_i\) = distance from the target
+- $b_i$ = baseline difficulty of question type $i$
+- $t$ = requested target difficulty
+- $d_i$ = distance from the target
 
 A smaller distance means a better match.
 
@@ -919,32 +919,32 @@ A smaller distance means a better match.
 
 The actual logit is:
 
-\[
+$$
 z_i =
 \log(w_i)
 -
 \frac{|b_i-t|}{T}
-\]
+$$
 
 where:
 
-- \(w_i\) = optional type weight
-- \(b_i\) = baseline difficulty
-- \(t\) = target difficulty
-- \(T\) = temperature
+- $w_i$ = optional type weight
+- $b_i$ = baseline difficulty
+- $t$ = target difficulty
+- $T$ = temperature
 
 With the default:
 
-\[
+$$
 w_i=1
-\]
+$$
 
 the expression becomes:
 
-\[
+$$
 z_i =
 -\frac{|b_i-t|}{T}
-\]
+$$
 
 Therefore:
 
@@ -965,18 +965,18 @@ temperature = 0.20
 
 The resulting probability is:
 
-\[
+$$
 P_i =
 \frac{e^{z_i}}
 {\sum_j e^{z_j}}
-\]
+$$
 
 with:
 
-\[
+$$
 z_i =
 \log(w_i)-\frac{|b_i-t|}{T}
-\]
+$$
 
 A lower temperature makes distance from the target more influential.
 
@@ -1018,17 +1018,17 @@ If a weight is not supplied, the default is:
 
 The weight enters the logit as:
 
-\[
+$$
 \log(w_i)
-\]
+$$
 
 Therefore a higher positive weight increases the probability of selecting that question type.
 
 Weights must satisfy:
 
-\[
+$$
 w_i > 0
-\]
+$$
 
 A non-positive weight raises:
 
@@ -1043,9 +1043,9 @@ Question type weights must be positive.
 
 Suppose the target is:
 
-\[
+$$
 t=0.50
-\]
+$$
 
 and two eligible question types have:
 
@@ -1056,15 +1056,15 @@ country_to_borders    = 0.55
 
 Their distances are:
 
-\[
+$$
 |0.50-0.50|=0
-\]
+$$
 
 and:
 
-\[
+$$
 |0.55-0.50|=0.05
-\]
+$$
 
 Therefore the language question receives the larger logit.
 
@@ -1137,9 +1137,9 @@ No eligible question types.
 
 The target must satisfy:
 
-\[
+$$
 0 \le t \le 1
-\]
+$$
 
 Otherwise:
 
@@ -1152,9 +1152,9 @@ Target difficulty must be between 0 and 1.
 
 The requirement is:
 
-\[
+$$
 T>0
-\]
+$$
 
 Otherwise:
 
@@ -1203,17 +1203,17 @@ into:
 
 The mapping is:
 
-\[
+$$
 f(\text{easy})=0.25
-\]
+$$
 
-\[
+$$
 f(\text{medium})=0.50
-\]
+$$
 
-\[
+$$
 f(\text{hard})=0.85
-\]
+$$
 
 If an unknown label is supplied, the function raises:
 
@@ -1334,9 +1334,9 @@ This determines the template.
 
 Therefore the module implements a **hierarchical probabilistic selection process**:
 
-\[
+$$
 P(\text{question type})
-\]
+$$
 
 is conditioned indirectly on the sampled target difficulty.
 
@@ -1490,31 +1490,31 @@ For the statistical validation, distractor similarities are aggregated at the qu
 
 For example, if the three distractors have similarities:
 
-\[
+$$
 s_1,\;s_2,\;s_3
-\]
+$$
 
 the question-level mean is:
 
-\[
+$$
 \bar{s}
 =
 \frac{s_1+s_2+s_3}{3}
-\]
+$$
 
 Other question-level summaries can include:
 
-\[
+$$
 \text{median}(s_1,s_2,s_3)
-\]
+$$
 
-\[
+$$
 s_{\min}
-\]
+$$
 
-\[
+$$
 s_{\max}
-\]
+$$
 
 and the standard deviation across the distractors.
 
@@ -1622,9 +1622,9 @@ Therefore, logging infrastructure exists at module level without claiming that e
 
 Let:
 
-- \(Q\) = number of question types
-- \(N\) = number of dataset rows
-- \(A\) = number of answer values processed
+- $Q$ = number of question types
+- $N$ = number of dataset rows
+- $A$ = number of answer values processed
 
 ## Eligibility
 
@@ -1632,35 +1632,35 @@ Each question type scans relevant dataset rows.
 
 Approximately:
 
-\[
+$$
 O(QN)
-\]
+$$
 
 for ordinary fields, with additional work for multi-value fields.
 
 For multi-value fields, the effective cost is approximately:
 
-\[
+$$
 O(A)
-\]
+$$
 
 for the values that must be split and normalized.
 
 ## Difficulty probability calculation
 
-For \(Q\) eligible templates:
+For $Q$ eligible templates:
 
-\[
+$$
 O(Q)
-\]
+$$
 
 ## Softmax
 
-For \(K\) logits:
+For $K$ logits:
 
-\[
+$$
 O(K)
-\]
+$$
 
 ## Random selection
 
@@ -1794,7 +1794,7 @@ If the template were selected anyway, downstream question generation could fail.
 
 The current design therefore uses:
 
-\[
+$$
 \text{Dataset}
 \rightarrow
 \text{Eligibility}
@@ -1802,17 +1802,17 @@ The current design therefore uses:
 \text{Probability selection}
 \rightarrow
 \text{Generation}
-\]
+$$
 
 rather than:
 
-\[
+$$
 \text{Dataset}
 \rightarrow
 \text{Probability selection}
 \rightarrow
 \text{Failure}
-\]
+$$
 
 ---
 
@@ -1820,47 +1820,47 @@ rather than:
 
 The question-type logit uses:
 
-\[
+$$
 |b_i-t|
-\]
+$$
 
 rather than:
 
-\[
+$$
 b_i-t
-\]
+$$
 
 The absolute value is important because both directions represent mismatch.
 
 For example, with target:
 
-\[
+$$
 t=0.50
-\]
+$$
 
 a baseline of:
 
-\[
+$$
 b_i=0.30
-\]
+$$
 
 has distance:
 
-\[
+$$
 |0.30-0.50|=0.20
-\]
+$$
 
 while a baseline of:
 
-\[
+$$
 b_i=0.70
-\]
+$$
 
 has:
 
-\[
+$$
 |0.70-0.50|=0.20
-\]
+$$
 
 Both are equally distant from the target.
 
@@ -1872,9 +1872,9 @@ This makes the selector symmetric around the target.
 
 The type weight appears as:
 
-\[
+$$
 \log(w_i)
-\]
+$$
 
 inside the logit.
 
@@ -1882,9 +1882,9 @@ This is useful because probabilities are ultimately produced through exponentiat
 
 For example:
 
-\[
+$$
 e^{\log(w_i)}=w_i
-\]
+$$
 
 so the weight acts multiplicatively in the resulting softmax score.
 
@@ -1936,12 +1936,12 @@ returns:
 
 For each eligible template:
 
-\[
+$$
 z_i =
 \log(w_i)
 -
 \frac{|b_i-0.50|}{0.20}
-\]
+$$
 
 ## Step 5 — Apply softmax
 
@@ -2041,7 +2041,7 @@ This separation keeps the difficulty model interpretable and testable.
 
 The project's statistical validation dataset was generated with:
 
-\[
+$$
 13 \text{ question types}
 \times
 3 \text{ difficulty levels}
@@ -2049,7 +2049,7 @@ The project's statistical validation dataset was generated with:
 200 \text{ questions}
 =
 7800
-\]
+$$
 
 questions.
 
@@ -2106,15 +2106,15 @@ Test:
 
 For any valid softmax result:
 
-\[
+$$
 P_i > 0
-\]
+$$
 
 and:
 
-\[
+$$
 \sum_i P_i = 1
-\]
+$$
 
 These are important invariants for automated tests.
 
@@ -2144,9 +2144,9 @@ Are there at least two distinct prompts?
 
 Is the target within:
 
-\[
+$$
 [0,1]
-\]
+$$
 
 ?
 
@@ -2154,9 +2154,9 @@ Is the target within:
 
 Is:
 
-\[
+$$
 T>0
-\]
+$$
 
 ?
 
@@ -2182,49 +2182,49 @@ The difficulty system can be summarized in three equations.
 
 ## Difficulty-level probabilities
 
-Given priors \(p_i\):
+Given priors $p_i$:
 
-\[
+$$
 z_i=\log(p_i)
-\]
+$$
 
 then:
 
-\[
+$$
 P_i=
 \frac{e^{z_i/T}}
 {\sum_j e^{z_j/T}}
-\]
+$$
 
 ---
 
 ## Template-selection logits
 
-For template \(i\):
+For template $i$:
 
-\[
+$$
 z_i=
 \log(w_i)
 -
 \frac{|b_i-t|}{T}
-\]
+$$
 
 where:
 
-- \(w_i\) = template weight
-- \(b_i\) = baseline difficulty
-- \(t\) = requested target
-- \(T\) = temperature
+- $w_i$ = template weight
+- $b_i$ = baseline difficulty
+- $t$ = requested target
+- $T$ = temperature
 
 ---
 
 ## Template-selection probabilities
 
-\[
+$$
 P_i=
 \frac{e^{z_i}}
 {\sum_j e^{z_j}}
-\]
+$$
 
 Together, these equations define the probabilistic selection mechanism.
 

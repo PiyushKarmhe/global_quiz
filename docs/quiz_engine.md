@@ -187,9 +187,9 @@ if not questions:
 
 This establishes an important invariant:
 
-\[
+$$
 N_{\text{questions}} \geq 1
-\]
+$$
 
 A `QuizSession` therefore always represents a non-empty quiz.
 
@@ -239,11 +239,11 @@ For example:
 
 The public question number is therefore:
 
-\[
+$$
 \text{question number}
 =
 \text{current index}+1
-\]
+$$
 
 unless the quiz has already finished.
 
@@ -257,11 +257,11 @@ This list contains one answer record for every submitted answer.
 
 Therefore:
 
-\[
+$$
 \text{answered count}
 =
 |\text{answers}|
-\]
+$$
 
 The answer history is the basis for:
 
@@ -330,16 +330,16 @@ return self.current_index >= self.total_questions
 
 Therefore:
 
-\[
+$$
 \text{finished}
 \iff
 i \geq N
-\]
+$$
 
 where:
 
-- \(i\) = current index
-- \(N\) = total number of questions
+- $i$ = current index
+- $N$ = total number of questions
 
 For a ten-question quiz:
 
@@ -380,9 +380,9 @@ return self.total_questions
 
 The finished-state behavior prevents the public question number from becoming:
 
-\[
+$$
 N+1
-\]
+$$
 
 after the final answer.
 
@@ -772,14 +772,14 @@ This is important because the player should only be allowed to submit an answer 
 
 The validation condition is:
 
-\[
+$$
 a \in O
-\]
+$$
 
 where:
 
-- \(a\) = normalized submitted answer
-- \(O\) = normalized set of displayed options
+- $a$ = normalized submitted answer
+- $O$ = normalized set of displayed options
 
 If the condition fails, the engine raises:
 
@@ -803,18 +803,18 @@ correct_answer = question["correct_answer"]
 
 Correctness is then determined by normalized comparison:
 
-\[
+$$
 C =
 \begin{cases}
 1 & \text{if } a = c \\
 0 & \text{otherwise}
 \end{cases}
-\]
+$$
 
 where:
 
-- \(a\) = normalized selected answer
-- \(c\) = normalized correct answer
+- $a$ = normalized selected answer
+- $c$ = normalized correct answer
 
 The implementation:
 
@@ -1043,19 +1043,19 @@ Returns the number of correctly answered questions.
 
 It is calculated as:
 
-\[
+$$
 C = \sum_{i=1}^{n} I_i
-\]
+$$
 
 where:
 
-\[
+$$
 I_i =
 \begin{cases}
 1 & \text{if answer } i \text{ is correct}\\
 0 & \text{otherwise}
 \end{cases}
-\]
+$$
 
 The implementation sums the Boolean `is_correct` values in the answer records.
 
@@ -1079,14 +1079,14 @@ def incorrect_count(self) -> int:
 
 Returns:
 
-\[
+$$
 I = A-C
-\]
+$$
 
 where:
 
-- \(A\) = number of answered questions
-- \(C\) = number of correct answers
+- $A$ = number of answered questions
+- $C$ = number of correct answers
 
 The implementation is:
 
@@ -1113,9 +1113,9 @@ len(self.answers)
 
 Therefore:
 
-\[
+$$
 A = |\text{answers}|
-\]
+$$
 
 The property is always consistent with the answer history because it is derived directly from that list.
 
@@ -1130,16 +1130,16 @@ def accuracy(self) -> float:
 
 The engine calculates ordinary percentage accuracy as:
 
-\[
+$$
 \text{Accuracy}
 =
 \frac{C}{A}\times100
-\]
+$$
 
 where:
 
-- \(C\) = correct answers
-- \(A\) = answered questions
+- $C$ = correct answers
+- $A$ = answered questions
 
 If no questions have been answered:
 
@@ -1151,13 +1151,13 @@ This prevents division by zero.
 
 For example, if a player answers 8 questions and gets 6 correct:
 
-\[
+$$
 \text{Accuracy}
 =
 \frac{6}{8}\times100
 =
 75\%
-\]
+$$
 
 The result is expressed as a percentage rather than a proportion.
 
@@ -1171,13 +1171,13 @@ The quiz tracks two distinct performance concepts.
 
 Treats every question equally:
 
-\[
+$$
 \text{Accuracy}
 =
 \frac{\text{correct answers}}
 {\text{answered questions}}
 \times100
-\]
+$$
 
 ## Difficulty-weighted performance
 
@@ -1219,11 +1219,11 @@ raise RuntimeError(
 
 This establishes the invariant:
 
-\[
+$$
 \text{get\_results() allowed}
 \iff
 \text{is\_finished}
-\]
+$$
 
 ---
 
@@ -1709,7 +1709,7 @@ str(...)
 
 The normalization process can be represented as:
 
-\[
+$$
 x
 \rightarrow
 \operatorname{str}(x)
@@ -1717,7 +1717,7 @@ x
 \operatorname{strip}(x)
 \rightarrow
 \operatorname{casefold}(x)
-\]
+$$
 
 This is applied both to:
 
@@ -1751,45 +1751,45 @@ The engine maintains several important invariants.
 
 ## Non-empty quiz
 
-\[
+$$
 N \geq 1
-\]
+$$
 
 ## Answer count
 
-\[
+$$
 A = |\text{answers}|
-\]
+$$
 
 ## Correct + incorrect
 
-\[
+$$
 C + I = A
-\]
+$$
 
 ## Current index
 
 For an active quiz:
 
-\[
+$$
 0 \leq i < N
-\]
+$$
 
 For a finished quiz:
 
-\[
+$$
 i = N
-\]
+$$
 
 under the normal sequential progression.
 
 ## Accuracy
 
-For \(A>0\):
+For $A>0$:
 
-\[
+$$
 0 \leq \text{Accuracy} \leq 100
-\]
+$$
 
 These relationships make the session state internally consistent.
 
@@ -1869,17 +1869,17 @@ This is particularly important for weighted scoring because it prevents one ques
 
 Let:
 
-- \(N\) = number of questions
-- \(K\) = number of answer options for the current question
-- \(A\) = number of answers already recorded
+- $N$ = number of questions
+- $K$ = number of answer options for the current question
+- $A$ = number of answers already recorded
 
 ## Initialization
 
 Creating the session is approximately:
 
-\[
+$$
 O(N)
-\]
+$$
 
 because the question list is stored and its length is obtained.
 
@@ -1887,9 +1887,9 @@ because the question list is stored and its length is obtained.
 
 `get_current_question()` operates on the current question and its options:
 
-\[
+$$
 O(K)
-\]
+$$
 
 because the options are copied.
 
@@ -1897,15 +1897,15 @@ because the options are copied.
 
 The displayed options are normalized into a set:
 
-\[
+$$
 O(K)
-\]
+$$
 
 For a standard four-option question:
 
-\[
+$$
 K=4
-\]
+$$
 
 so this is effectively constant time.
 
@@ -1913,33 +1913,33 @@ so this is effectively constant time.
 
 Appending an answer is amortized:
 
-\[
+$$
 O(1)
-\]
+$$
 
 ## Correct count
 
 `correct_count` scans the answer history:
 
-\[
+$$
 O(A)
-\]
+$$
 
 ## Incorrect count
 
 Uses `len(self.answers)` plus `correct_count`, so:
 
-\[
+$$
 O(A)
-\]
+$$
 
 ## Accuracy
 
 Also depends on `correct_count`:
 
-\[
+$$
 O(A)
-\]
+$$
 
 ## Final weighted score
 
@@ -1966,26 +1966,26 @@ self.answers
 
 Therefore memory usage is approximately:
 
-\[
+$$
 O(N + A)
-\]
+$$
 
 where:
 
-- \(N\) = number of questions
-- \(A\) = number of submitted answers
+- $N$ = number of questions
+- $A$ = number of submitted answers
 
 At completion:
 
-\[
+$$
 A=N
-\]
+$$
 
 so the session's retained state is approximately:
 
-\[
+$$
 O(N)
-\]
+$$
 
 apart from the size of each question and answer record.
 
@@ -2072,19 +2072,19 @@ This allows later analysis of performance by:
 
 For example, ordinary correctness can be represented as:
 
-\[
+$$
 Y_i =
 \begin{cases}
 1 & \text{correct}\\
 0 & \text{incorrect}
 \end{cases}
-\]
+$$
 
 and empirical accuracy for a group can be estimated as:
 
-\[
+$$
 \hat p = \frac{\sum_i Y_i}{n}
-\]
+$$
 
 The engine itself does not perform this statistical inference. It simply records the structured observations needed by the empirical analysis layer.
 
@@ -2136,24 +2136,24 @@ The engine consumes the generated difficulty label; it does not statistically va
 
 The purpose of difficulty weighting is to distinguish between merely counting correct answers and accounting for the difficulty of the questions answered correctly.
 
-For question \(i\), let:
+For question $i$, let:
 
-- \(Y_i\) = correctness indicator
-- \(w_i\) = difficulty weight
+- $Y_i$ = correctness indicator
+- $w_i$ = difficulty weight
 
 Then a generic weighted point contribution is:
 
-\[
+$$
 P_i = f(w_i,Y_i)
-\]
+$$
 
-where \(f\) is implemented in `scoring.py`.
+where $f$ is implemented in `scoring.py`.
 
 The total weighted score is then determined from the collection:
 
-\[
+$$
 P = \sum_{i=1}^{N} P_i
-\]
+$$
 
 The exact scoring formula should therefore be documented and maintained in `scoring.py`, not duplicated here.
 
@@ -2494,17 +2494,17 @@ Verify:
 
 Verify:
 
-\[
+$$
 C + I = A
-\]
+$$
 
 and:
 
-\[
+$$
 \text{accuracy}
 =
 \frac{C}{A}\times100
-\]
+$$
 
 for non-empty answer histories.
 
@@ -2779,9 +2779,9 @@ It records actual player behavior.
 
 The quiz engine contributes observations such as:
 
-\[
+$$
 Y_i \in \{0,1\}
-\]
+$$
 
 for correctness, together with:
 

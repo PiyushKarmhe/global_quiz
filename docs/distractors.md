@@ -136,9 +136,9 @@ FEATURE_WEIGHTS = {
 
 The weights sum to:
 
-\[
+$$
 0.13+0.13+0.17+0.09+0.09+0.08+0.07+0.07+0.07+0.06+0.04=1.00
-\]
+$$
 
 This means the complete similarity model is a weighted combination of eleven country characteristics.
 
@@ -180,17 +180,17 @@ These values represent the intended similarity target under the fixed-target for
 
 Therefore:
 
-\[
+$$
 T_{\text{easy}}=0.15
-\]
+$$
 
-\[
+$$
 T_{\text{medium}}=0.50
-\]
+$$
 
-\[
+$$
 T_{\text{hard}}=0.85
-\]
+$$
 
 The interpretation is:
 
@@ -449,13 +449,13 @@ def categorical_similarity(
 
 For non-missing categorical values:
 
-\[
+$$
 S(a,b)=
 \begin{cases}
 1 & a=b\\
 0 & a\neq b
 \end{cases}
-\]
+$$
 
 The comparison is performed after normalization.
 
@@ -471,9 +471,9 @@ is treated as a match.
 
 If either value is missing:
 
-\[
+$$
 S(a,b)=\text{None}
-\]
+$$
 
 The feature is subsequently omitted from the weighted similarity calculation.
 
@@ -498,11 +498,11 @@ def jaccard_similarity(
 
 This function is used for multi-valued sets.
 
-For sets \(A\) and \(B\):
+For sets $A$ and $B$:
 
-\[
+$$
 J(A,B)=\frac{|A\cap B|}{|A\cup B|}
-\]
+$$
 
 ### Interpretation
 
@@ -514,33 +514,33 @@ J(A,B)=\frac{|A\cap B|}{|A\cup B|}
 
 Suppose:
 
-\[
+$$
 A=\{\text{english},\text{french}\}
-\]
+$$
 
 and
 
-\[
+$$
 B=\{\text{english},\text{german}\}
-\]
+$$
 
 Then:
 
-\[
+$$
 A\cap B=\{\text{english}\}
-\]
+$$
 
 and:
 
-\[
+$$
 A\cup B=\{\text{english},\text{french},\text{german}\}
-\]
+$$
 
 so:
 
-\[
+$$
 J(A,B)=\frac{1}{3}
-\]
+$$
 
 This is more informative than a binary equality comparison.
 
@@ -582,35 +582,35 @@ The module instead compares values on a logarithmic scale.
 
 First:
 
-\[
+$$
 d=\left|\log_{10}(a)-\log_{10}(b)\right|
-\]
+$$
 
 Then similarity is:
 
-\[
+$$
 S(a,b)=e^{-d/\sigma}
-\]
+$$
 
 where:
 
-\[
+$$
 \sigma>0
-\]
+$$
 
 is the scale parameter.
 
 With the default:
 
-\[
+$$
 \sigma=1
-\]
+$$
 
 the similarity becomes:
 
-\[
+$$
 S(a,b)=e^{-|\log_{10}(a)-\log_{10}(b)|}
-\]
+$$
 
 ---
 
@@ -634,15 +634,15 @@ Both pairs differ by a factor of 2.
 
 A raw difference would be:
 
-\[
+$$
 1,000,000
-\]
+$$
 
 for the first pair and:
 
-\[
+$$
 100,000,000
-\]
+$$
 
 for the second pair.
 
@@ -672,9 +672,9 @@ ValueError("Sigma must be positive.")
 
 if:
 
-\[
+$$
 \sigma \le 0
-\]
+$$
 
 ---
 
@@ -698,13 +698,13 @@ It uses:
 
 The result is:
 
-\[
+$$
 S_{\text{border}}=
 \begin{cases}
 1 & \text{countries share a border}\\
 0 & \text{otherwise}
 \end{cases}
-\]
+$$
 
 If border information or ISO3 information is unavailable, the function returns `None`.
 
@@ -849,15 +849,15 @@ Before calculating feature similarity, the function checks ISO3 identifiers.
 
 If:
 
-\[
+$$
 ISO3_A=ISO3_B
-\]
+$$
 
 and both are available, the function immediately returns:
 
-\[
+$$
 S(A,A)=1
-\]
+$$
 
 This is a deliberate identity rule.
 
@@ -869,15 +869,15 @@ It guarantees that a country compared with itself is considered perfectly simila
 
 Let:
 
-- \(F\) be the set of active features;
-- \(w_f\) be the configured weight for feature \(f\);
-- \(s_f\) be the feature-level similarity.
+- $F$ be the set of active features;
+- $w_f$ be the configured weight for feature $f$;
+- $s_f$ be the feature-level similarity.
 
 The raw weighted score is:
 
-\[
+$$
 \sum_{f\in F}w_fs_f
-\]
+$$
 
 However, the module does **not** simply divide by the original total weight of 1.0.
 
@@ -885,7 +885,7 @@ Instead, it renormalizes the weights over the features that are actually availab
 
 Therefore:
 
-\[
+$$
 S(A,B)
 =
 \frac{
@@ -893,9 +893,9 @@ S(A,B)
 }{
 \sum_{f\in F}w_f
 }
-\]
+$$
 
-where \(F\) excludes:
+where $F$ excludes:
 
 - missing feature similarities;
 - explicitly excluded features.
@@ -916,32 +916,32 @@ Suppose only three features are active:
 
 Then:
 
-\[
+$$
 W=0.13+0.17+0.09=0.39
-\]
+$$
 
 and:
 
-\[
+$$
 S=
 \frac{
 0.13(1.0)+0.17(0.0)+0.09(0.5)
 }{
 0.39
 }
-\]
+$$
 
-\[
+$$
 S=
 \frac{0.175}{0.39}
 \approx0.449
-\]
+$$
 
 Thus the final score remains on:
 
-\[
+$$
 [0,1]
-\]
+$$
 
 ---
 
@@ -980,45 +980,45 @@ This function adapts the desired similarity target to the actual candidate pool.
 
 For a candidate similarity vector:
 
-\[
+$$
 S_1,S_2,\ldots,S_n
-\]
+$$
 
 the function computes:
 
-\[
+$$
 T_d=Q_p(S)
-\]
+$$
 
-where \(Q_p\) is the empirical quantile and \(p\) depends on difficulty.
+where $Q_p$ is the empirical quantile and $p$ depends on difficulty.
 
 The configuration is:
 
-\[
+$$
 p_{\text{easy}}=0.25
-\]
+$$
 
-\[
+$$
 p_{\text{medium}}=0.60
-\]
+$$
 
-\[
+$$
 p_{\text{hard}}=0.90
-\]
+$$
 
 Therefore:
 
-\[
+$$
 T_{\text{easy}}=Q_{0.25}(S)
-\]
+$$
 
-\[
+$$
 T_{\text{medium}}=Q_{0.60}(S)
-\]
+$$
 
-\[
+$$
 T_{\text{hard}}=Q_{0.90}(S)
-\]
+$$
 
 This makes difficulty **relative to the candidate pool**.
 
@@ -1072,42 +1072,42 @@ The function can use:
 
 # 23. Probability Model
 
-For candidate \(i\), let:
+For candidate $i$, let:
 
-\[
+$$
 s_i
-\]
+$$
 
 be its similarity score and:
 
-\[
+$$
 t
-\]
+$$
 
 be the desired similarity target.
 
 The logit is:
 
-\[
+$$
 z_i
 =
 -\frac{(s_i-t)^2}{2T^2}
-\]
+$$
 
-where \(T\) is temperature.
+where $T$ is temperature.
 
 The probability is then obtained through softmax:
 
-\[
+$$
 P_i
 =
 \frac{e^{z_i}}
 {\sum_j e^{z_j}}
-\]
+$$
 
 Therefore:
 
-\[
+$$
 P_i
 =
 \frac{
@@ -1120,7 +1120,7 @@ P_i
 -\frac{(s_j-t)^2}{2T^2}
 \right)
 }
-\]
+$$
 
 ---
 
@@ -1128,9 +1128,9 @@ P_i
 
 The term:
 
-\[
+$$
 (s_i-t)^2
-\]
+$$
 
 measures the squared distance from the desired similarity.
 
@@ -1151,17 +1151,17 @@ Temperature controls concentration.
 
 The logit is:
 
-\[
+$$
 z_i=-\frac{(s_i-t)^2}{2T^2}
-\]
+$$
 
 ### Low temperature
 
-Small \(T\):
+Small $T$:
 
-\[
+$$
 T\downarrow
-\]
+$$
 
 causes deviations from the target to be penalized more strongly.
 
@@ -1169,11 +1169,11 @@ The distribution becomes sharper.
 
 ### High temperature
 
-Large \(T\):
+Large $T$:
 
-\[
+$$
 T\uparrow
-\]
+$$
 
 makes the distribution flatter.
 
@@ -1206,12 +1206,12 @@ probabilities = exp_logits / exp_logits.sum()
 
 Subtracting the maximum does not change the resulting softmax probabilities mathematically:
 
-\[
+$$
 \frac{e^{z_i}}{\sum_j e^{z_j}}
 =
 \frac{e^{z_i-z_{\max}}}
 {\sum_j e^{z_j-z_{\max}}}
-\]
+$$
 
 but greatly reduces the risk of numerical overflow.
 
@@ -1354,25 +1354,25 @@ The function performs the following steps:
 
 # 30. Country Distractor Similarity
 
-For every candidate country \(c_i\):
+For every candidate country $c_i$:
 
-\[
+$$
 s_i=S(c_{\text{correct}},c_i)
-\]
+$$
 
 The module then obtains:
 
-\[
+$$
 p_i=P(c_i)
-\]
+$$
 
 from the similarity-based softmax.
 
 Finally:
 
-\[
+$$
 n
-\]
+$$
 
 distractors are sampled without replacement.
 
@@ -1403,9 +1403,9 @@ After sampling, the function verifies:
 
 ### Correct answer is absent
 
-\[
+$$
 \text{correct}\notin\text{distractors}
-\]
+$$
 
 If violated:
 
@@ -1417,11 +1417,11 @@ RuntimeError(
 
 ### Distractors are unique
 
-\[
+$$
 |\text{unique distractors}|
 =
 |\text{distractors}|
-\]
+$$
 
 If violated:
 
@@ -1613,15 +1613,15 @@ Value X -> country A
 
 The module computes country similarity for every source country:
 
-\[
+$$
 S_1,S_2,\ldots,S_k
-\]
+$$
 
 and assigns:
 
-\[
+$$
 S_{\text{value}}=\max(S_1,\ldots,S_k)
-\]
+$$
 
 This is implemented by:
 
@@ -1747,9 +1747,9 @@ The algorithm then:
 
 The final number of options is:
 
-\[
+$$
 n_{\text{options}}
-\]
+$$
 
 with exactly one correct country.
 
@@ -1759,9 +1759,9 @@ with exactly one correct country.
 
 Numeric similarity is:
 
-\[
+$$
 S(a,b)=e^{-|\log_{10}(a)-\log_{10}(b)|/\sigma}
-\]
+$$
 
 Therefore:
 
@@ -1977,61 +1977,61 @@ The module contains four major mathematical ideas.
 
 ## 52.1 Categorical similarity
 
-\[
+$$
 S(a,b)=
 \begin{cases}
 1 & a=b\\
 0 & a\neq b
 \end{cases}
-\]
+$$
 
 ---
 
 ## 52.2 Jaccard similarity
 
-\[
+$$
 J(A,B)=\frac{|A\cap B|}{|A\cup B|}
-\]
+$$
 
 ---
 
 ## 52.3 Logarithmic numeric similarity
 
-\[
+$$
 S(a,b)=
 \exp\left(
 -\frac{
 |\log_{10}(a)-\log_{10}(b)|
 }{\sigma}
 \right)
-\]
+$$
 
 ---
 
 ## 52.4 Weighted country similarity
 
-\[
+$$
 S(A,B)=
 \frac{
 \sum_{f\in F}w_fs_f
 }{
 \sum_{f\in F}w_f
 }
-\]
+$$
 
 ---
 
 ## 52.5 Percentile-calibrated target
 
-\[
+$$
 T_d=Q_{p_d}(S)
-\]
+$$
 
 where:
 
-\[
+$$
 p_d\in\{0.25,0.60,0.90\}
-\]
+$$
 
 depending on difficulty.
 
@@ -2039,7 +2039,7 @@ depending on difficulty.
 
 ## 52.6 Similarity probability
 
-\[
+$$
 P_i=
 \frac{
 \exp\left(
@@ -2051,13 +2051,13 @@ P_i=
 -\frac{(s_j-T)^2}{2\tau^2}
 \right)
 }
-\]
+$$
 
 where:
 
-- \(s_i\) = candidate similarity;
-- \(T\) = target similarity;
-- \(\tau\) = temperature.
+- $s_i$ = candidate similarity;
+- $T$ = target similarity;
+- $\tau$ = temperature.
 
 ---
 
@@ -2065,13 +2065,13 @@ where:
 
 The module implements a very specific interpretation of difficulty:
 
-\[
+$$
 \text{difficulty}
 \longrightarrow
 \text{desired distractor similarity}
 \longrightarrow
 \text{candidate probability}
-\]
+$$
 
 Therefore:
 
@@ -2159,17 +2159,17 @@ It does not directly measure:
 
 Therefore, a hard target such as:
 
-\[
+$$
 T=0.85
-\]
+$$
 
 means that the algorithm is intentionally selecting highly similar candidates.
 
 It does not mathematically guarantee that:
 
-\[
+$$
 P(\text{human incorrect})
-\]
+$$
 
 will be higher.
 
@@ -2183,13 +2183,13 @@ The project's statistical validation can evaluate whether the algorithm actually
 
 A typical hypothesis is:
 
-\[
+$$
 \mu_{\text{easy}}
 <
 \mu_{\text{medium}}
 <
 \mu_{\text{hard}}
-\]
+$$
 
 for an appropriate question-level similarity measure.
 
@@ -2245,16 +2245,16 @@ If the statistical analysis treats them as independent observations, it risks ps
 
 A more appropriate approach is to aggregate the distractor similarities to a **question-level statistic**, such as the mean similarity of the selected distractors.
 
-For question \(q\):
+For question $q$:
 
-\[
+$$
 \bar S_q
 =
 \frac{1}{k}
 \sum_{j=1}^{k}S_{qj}
-\]
+$$
 
-where \(k\) is the number of distractors.
+where $k$ is the number of distractors.
 
 The question remains the primary observation unit.
 
@@ -2288,9 +2288,9 @@ ValueError("Temperature must be positive.")
 
 when:
 
-\[
+$$
 T\le0
-\]
+$$
 
 ---
 
@@ -2304,9 +2304,9 @@ ValueError
 
 when:
 
-\[
+$$
 n_{\text{distractors}}<1
-\]
+$$
 
 ---
 
@@ -2346,9 +2346,9 @@ Numeric similarity rejects:
 
 Similarity-based functions require:
 
-\[
+$$
 0\le S_i\le1
-\]
+$$
 
 and finite values.
 
@@ -2412,15 +2412,15 @@ A candidate with the highest probability is **not guaranteed** to be selected.
 
 Instead:
 
-\[
+$$
 P_i
-\]
+$$
 
 determines its chance of being selected.
 
 This is intentional.
 
-A deterministic top-\(k\) strategy would always produce the same distractors for the same target country.
+A deterministic top-$k$ strategy would always produce the same distractors for the same target country.
 
 Probability-based sampling introduces controlled diversity while retaining difficulty control.
 
@@ -2527,17 +2527,17 @@ One of the strongest design features is the use of the actual candidate pool.
 
 Instead of assuming that every country has the same similarity structure, the module calculates:
 
-\[
+$$
 S=\{s_1,s_2,\ldots,s_n\}
-\]
+$$
 
 for the actual target country.
 
 The difficulty target is then derived from:
 
-\[
+$$
 Q_p(S)
-\]
+$$
 
 This makes the selection context-sensitive.
 
@@ -2636,17 +2636,17 @@ Its scope is focused on:
 
 Let:
 
-- \(N\) = number of countries in the dataset;
-- \(F\) = number of features;
-- \(K\) = number of requested distractors.
+- $N$ = number of countries in the dataset;
+- $F$ = number of features;
+- $K$ = number of requested distractors.
 
-For country-name distractors, similarity is calculated for approximately \(N\) candidates.
+For country-name distractors, similarity is calculated for approximately $N$ candidates.
 
-Because \(F=11\) is fixed:
+Because $F=11$ is fixed:
 
-\[
+$$
 O(NF)\approx O(N)
-\]
+$$
 
 The sampling itself is small relative to candidate scoring.
 
@@ -2660,9 +2660,9 @@ Therefore its practical cost depends on the number of unique answer values and t
 
 For numeric ranking questions, candidate scoring is approximately:
 
-\[
+$$
 O(N)
-\]
+$$
 
 because each candidate is compared once using the numeric similarity function.
 
@@ -2758,9 +2758,9 @@ hard
 
 the underlying mechanism works with continuous similarity scores in:
 
-\[
+$$
 [0,1]
-\]
+$$
 
 This gives the system finer control than a purely categorical rule.
 
@@ -2859,41 +2859,41 @@ They are selected through a structured probabilistic model.
 
 Suppose the target similarity is:
 
-\[
+$$
 T=0.80
-\]
+$$
 
 and three candidates have:
 
-\[
+$$
 s_1=0.79
-\]
+$$
 
-\[
+$$
 s_2=0.60
-\]
+$$
 
-\[
+$$
 s_3=0.30
-\]
+$$
 
 Then:
 
-\[
+$$
 (s_1-T)^2
-\]
+$$
 
 is much smaller than:
 
-\[
+$$
 (s_2-T)^2
-\]
+$$
 
 and:
 
-\[
+$$
 (s_3-T)^2
-\]
+$$
 
 Therefore candidate 1 receives much greater probability.
 
@@ -3005,19 +3005,19 @@ The following properties are especially important for empirical validation.
 
 Every valid similarity should satisfy:
 
-\[
+$$
 0\le S\le1
-\]
+$$
 
 ---
 
 ## 76.2 Probability normalization
 
-For \(n\) candidates:
+For $n$ candidates:
 
-\[
+$$
 \sum_{i=1}^{n}P_i=1
-\]
+$$
 
 up to floating-point precision.
 
@@ -3027,13 +3027,13 @@ up to floating-point precision.
 
 A central expected relationship is:
 
-\[
+$$
 S_{\text{easy}}
 <
 S_{\text{medium}}
 <
 S_{\text{hard}}
-\]
+$$
 
 when similarity is used as the observed difficulty proxy.
 
@@ -3099,29 +3099,29 @@ This means the actual generated similarity can depend on the candidate distribut
 
 The probability model uses:
 
-\[
+$$
 (s_i-T)^2
-\]
+$$
 
 rather than:
 
-\[
+$$
 |s_i-T|
-\]
+$$
 
 The squared distance penalizes larger deviations increasingly strongly.
 
 For example:
 
-\[
+$$
 0.1^2=0.01
-\]
+$$
 
 while:
 
-\[
+$$
 0.3^2=0.09
-\]
+$$
 
 Thus a candidate three times as far from the target receives a nine-times larger squared deviation before temperature scaling.
 
@@ -3133,21 +3133,21 @@ This creates a smooth, symmetric preference around the target.
 
 Because:
 
-\[
+$$
 (s_i-T)^2=(T-s_i)^2
-\]
+$$
 
 a candidate at:
 
-\[
+$$
 T-0.1
-\]
+$$
 
 and one at:
 
-\[
+$$
 T+0.1
-\]
+$$
 
 receive the same similarity-based preference.
 
@@ -3159,15 +3159,15 @@ The mechanism therefore cares about **distance from the target**, not whether th
 
 Similarity is constrained to:
 
-\[
+$$
 [0,1]
-\]
+$$
 
 and difficulty targets are also constrained to:
 
-\[
+$$
 [0,1]
-\]
+$$
 
 This makes the probability model well-defined.
 
@@ -3175,15 +3175,15 @@ The module explicitly validates this range.
 
 For numeric similarity, positivity of the original values is additionally required because:
 
-\[
+$$
 \log_{10}(x)
-\]
+$$
 
 is only defined for:
 
-\[
+$$
 x>0
-\]
+$$
 
 in the real-valued formulation used here.
 
@@ -3243,7 +3243,7 @@ The complete country-based distractor algorithm is:
 
 In mathematical form:
 
-\[
+$$
 \text{Country data}
 \rightarrow
 \text{feature similarities}
@@ -3257,7 +3257,7 @@ In mathematical form:
 \text{sampling}
 \rightarrow
 \text{MCQ options}
-\]
+$$
 
 ---
 

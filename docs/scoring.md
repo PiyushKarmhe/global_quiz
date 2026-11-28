@@ -160,30 +160,30 @@ These values define the number of points available for a correctly answered ques
 
 Mathematically:
 
-\[
+$$
 w(d)=
 \begin{cases}
 0.25 & d=\text{easy}\\
 0.50 & d=\text{medium}\\
 0.85 & d=\text{hard}
 \end{cases}
-\]
+$$
 
 The ordering is:
 
-\[
+$$
 0.25 < 0.50 < 0.85
-\]
+$$
 
 Therefore:
 
-\[
+$$
 w_{\text{easy}}
 <
 w_{\text{medium}}
 <
 w_{\text{hard}}
-\]
+$$
 
 This gives the scoring system an explicit difficulty hierarchy.
 
@@ -222,47 +222,47 @@ This distinction is important.
 
 # 6. Correct vs Incorrect Questions
 
-For a question with difficulty weight \(w_i\), define:
+For a question with difficulty weight $w_i$, define:
 
-\[
+$$
 Y_i =
 \begin{cases}
 1 & \text{if the answer is correct}\\
 0 & \text{if the answer is incorrect}
 \end{cases}
-\]
+$$
 
 The points earned are:
 
-\[
+$$
 P_i=w_iY_i
-\]
+$$
 
 Therefore:
 
 ### Correct answer
 
-\[
+$$
 Y_i=1
-\]
+$$
 
 so:
 
-\[
+$$
 P_i=w_i
-\]
+$$
 
 ### Incorrect answer
 
-\[
+$$
 Y_i=0
-\]
+$$
 
 so:
 
-\[
+$$
 P_i=0
-\]
+$$
 
 This is the fundamental scoring equation implemented by the module.
 
@@ -280,35 +280,35 @@ Suppose a player answers three questions:
 
 The weighted points are:
 
-\[
+$$
 0.25+0.50+0
 =
 0.75
-\]
+$$
 
 The maximum possible weight is:
 
-\[
+$$
 0.25+0.50+0.85
 =
 1.60
-\]
+$$
 
 Therefore:
 
-\[
+$$
 \text{Weighted percentage}
 =
 \frac{0.75}{1.60}\times100
 =
 46.875\%
-\]
+$$
 
 The module rounds the final percentage to:
 
-\[
+$$
 46.88\%
-\]
+$$
 
 ---
 
@@ -475,7 +475,7 @@ The normalization pipeline ensures that they all resolve to the same configured 
 
 Conceptually:
 
-\[
+$$
 d
 \rightarrow
 \operatorname{strip}(d)
@@ -483,7 +483,7 @@ d
 \operatorname{casefold}(d)
 \rightarrow
 \text{lookup}
-\]
+$$
 
 This makes the scoring API more robust while preserving the canonical keys in `DIFFICULTY_WEIGHTS`.
 
@@ -565,15 +565,15 @@ incorrect → zero
 
 Mathematically:
 
-\[
+$$
 P_i=w_iY_i
-\]
+$$
 
 where:
 
-- \(P_i\) = points earned;
-- \(w_i\) = difficulty weight;
-- \(Y_i\) = correctness indicator.
+- $P_i$ = points earned;
+- $w_i$ = difficulty weight;
+- $Y_i$ = correctness indicator.
 
 ---
 
@@ -619,9 +619,9 @@ if not is_correct:
 
 Therefore every incorrect answer earns:
 
-\[
+$$
 P_i=0
-\]
+$$
 
 regardless of difficulty.
 
@@ -713,7 +713,7 @@ The complete scoring rule is:
 
 This can also be expressed as:
 
-\[
+$$
 P_i =
 \begin{cases}
 0.25 & \text{easy and correct}\\
@@ -721,7 +721,7 @@ P_i =
 0.85 & \text{hard and correct}\\
 0 & \text{incorrect}
 \end{cases}
-\]
+$$
 
 ---
 
@@ -818,15 +818,15 @@ It also prevents division by zero.
 
 Mathematically:
 
-\[
+$$
 \sum_i w_i=0
-\]
+$$
 
 and the function defines the resulting weighted percentage as:
 
-\[
+$$
 0\%
-\]
+$$
 
 ---
 
@@ -891,9 +891,9 @@ ValueError(
 
 The difficulty is required because it determines:
 
-\[
+$$
 w_i
-\]
+$$
 
 the maximum point contribution of the question.
 
@@ -930,30 +930,30 @@ maximum_weight = 0.0
 
 These represent:
 
-\[
+$$
 P=\sum_i w_iY_i
-\]
+$$
 
 and:
 
-\[
+$$
 W=\sum_i w_i
-\]
+$$
 
 respectively.
 
 The final weighted percentage is then:
 
-\[
+$$
 S=
 \frac{P}{W}\times100
-\]
+$$
 
 when:
 
-\[
+$$
 W>0
-\]
+$$
 
 ---
 
@@ -1000,23 +1000,23 @@ This is one of the most important features of the scoring system.
 
 Suppose a hard question has:
 
-\[
+$$
 w_i=0.85
-\]
+$$
 
 and the player gets it wrong.
 
 Then:
 
-\[
+$$
 P_i=0
-\]
+$$
 
 but:
 
-\[
+$$
 W_i=0.85
-\]
+$$
 
 still contributes to the denominator.
 
@@ -1024,12 +1024,12 @@ Therefore an incorrect hard question reduces the weighted percentage more strong
 
 This follows directly from the normalization:
 
-\[
+$$
 S=
 \frac{\sum_i w_iY_i}
 {\sum_i w_i}
 \times100
-\]
+$$
 
 ---
 
@@ -1037,22 +1037,22 @@ S=
 
 Suppose the player answers one easy question correctly.
 
-\[
+$$
 P=0.25
-\]
+$$
 
-\[
+$$
 W=0.25
-\]
+$$
 
 Therefore:
 
-\[
+$$
 S=
 \frac{0.25}{0.25}\times100
 =
 100\%
-\]
+$$
 
 ---
 
@@ -1060,22 +1060,22 @@ S=
 
 Suppose the player answers one hard question correctly.
 
-\[
+$$
 P=0.85
-\]
+$$
 
-\[
+$$
 W=0.85
-\]
+$$
 
 Therefore:
 
-\[
+$$
 S=
 \frac{0.85}{0.85}\times100
 =
 100\%
-\]
+$$
 
 The percentage is still 100% because the player achieved all available points.
 
@@ -1087,22 +1087,22 @@ The raw point total differs, but the normalized performance is identical.
 
 Suppose the player answers one hard question incorrectly.
 
-\[
+$$
 P=0
-\]
+$$
 
-\[
+$$
 W=0.85
-\]
+$$
 
 Therefore:
 
-\[
+$$
 S=
 \frac{0}{0.85}\times100
 =
 0\%
-\]
+$$
 
 ---
 
@@ -1118,24 +1118,24 @@ Consider:
 
 Then:
 
-\[
+$$
 P=0.25+0+0.85=1.10
-\]
+$$
 
 and:
 
-\[
+$$
 W=0.25+0.50+0.85=1.60
-\]
+$$
 
 Therefore:
 
-\[
+$$
 S=
 \frac{1.10}{1.60}\times100
 =
 68.75\%
-\]
+$$
 
 ---
 
@@ -1143,7 +1143,7 @@ S=
 
 The module's documented formula is:
 
-\[
+$$
 \text{Weighted percentage}
 =
 \frac{
@@ -1153,33 +1153,33 @@ The module's documented formula is:
 \sum_i w_i
 }
 \times100
-\]
+$$
 
 where:
 
-- \(w_i\) = difficulty weight for question \(i\)
-- \(c_i\) = correctness indicator for question \(i\)
+- $w_i$ = difficulty weight for question $i$
+- $c_i$ = correctness indicator for question $i$
 
 with:
 
-\[
+$$
 c_i=
 \begin{cases}
 1 & \text{correct}\\
 0 & \text{incorrect}
 \end{cases}
-\]
+$$
 
 Therefore:
 
-\[
+$$
 \boxed{
 S=
 \frac{\sum_i w_i c_i}
 {\sum_i w_i}
 \times100
 }
-\]
+$$
 
 This is the central mathematical definition of the scoring module.
 
@@ -1191,18 +1191,18 @@ The weighted percentage can also be interpreted as a weighted mean of binary cor
 
 Because:
 
-\[
+$$
 c_i\in\{0,1\}
-\]
+$$
 
 the score is:
 
-\[
+$$
 S=
 100\times
 \frac{\sum_i w_i c_i}
 {\sum_i w_i}
-\]
+$$
 
 This means questions with larger weights have greater influence on the final percentage.
 
@@ -1214,9 +1214,9 @@ A correct hard question therefore contributes more to the numerator than a corre
 
 The denominator is:
 
-\[
+$$
 W_{\max}=\sum_i w_i
-\]
+$$
 
 The function stores this value as:
 
@@ -1252,9 +1252,9 @@ maximum_weight = 3
 
 The numerator is:
 
-\[
+$$
 P=\sum_i w_i c_i
-\]
+$$
 
 and is returned as:
 
@@ -1280,10 +1280,10 @@ Incorrect answers contribute zero.
 
 The final percentage is:
 
-\[
+$$
 S=
 \frac{P}{W_{\max}}\times100
-\]
+$$
 
 The implementation calculates:
 
@@ -1385,7 +1385,7 @@ For example:
 
 The returned values satisfy:
 
-\[
+$$
 \text{weighted percentage}
 =
 \frac{
@@ -1394,7 +1394,7 @@ The returned values satisfy:
 \text{maximum weight}
 }
 \times100
-\]
+$$
 
 subject to the function's rounding behavior.
 
@@ -1614,21 +1614,21 @@ without the player necessarily answering it correctly.
 
 The difficulty determines the available weight:
 
-\[
+$$
 w_i=0.85
-\]
+$$
 
 The player's answer determines:
 
-\[
+$$
 c_i\in\{0,1\}
-\]
+$$
 
 Together they determine:
 
-\[
+$$
 P_i=w_i c_i
-\]
+$$
 
 Therefore:
 
@@ -1645,34 +1645,34 @@ The weighted score can be viewed as a weighted estimate of quiz correctness.
 
 Let:
 
-\[
+$$
 Y_i\in\{0,1\}
-\]
+$$
 
 represent correctness.
 
 Let:
 
-\[
+$$
 w_i>0
-\]
+$$
 
 represent question difficulty weight.
 
 Then:
 
-\[
+$$
 \hat{p}_w
 =
 \frac{\sum_i w_iY_i}
 {\sum_i w_i}
-\]
+$$
 
 and the percentage is:
 
-\[
+$$
 100\hat{p}_w
-\]
+$$
 
 Thus the weighted percentage is a weighted mean of the binary response variable.
 
@@ -1686,20 +1686,20 @@ The project also calculates ordinary accuracy in `quiz_engine.py`.
 
 Ordinary accuracy is:
 
-\[
+$$
 \hat p
 =
 \frac{\sum_iY_i}{n}
-\]
+$$
 
 Weighted percentage is:
 
-\[
+$$
 \hat p_w
 =
 \frac{\sum_iw_iY_i}
 {\sum_iw_i}
-\]
+$$
 
 These are not necessarily equal.
 
@@ -1712,19 +1712,19 @@ For example, suppose:
 
 Ordinary accuracy:
 
-\[
+$$
 \frac{1}{2}\times100
 =
 50\%
-\]
+$$
 
 Weighted percentage:
 
-\[
+$$
 \frac{0.25}{0.25+0.85}\times100
 =
 22.73\%
-\]
+$$
 
 The difference occurs because the incorrect hard question carries much more weight.
 
@@ -1770,19 +1770,19 @@ Hard   → incorrect
 
 Ordinary accuracy:
 
-\[
+$$
 \frac{2}{3}\times100
 =
 66.67\%
-\]
+$$
 
 Weighted score:
 
-\[
+$$
 \frac{0.25+0.25}{0.25+0.25+0.85}\times100
 =
 29.63\%
-\]
+$$
 
 ### Player B
 
@@ -1794,19 +1794,19 @@ Hard   → correct
 
 Ordinary accuracy:
 
-\[
+$$
 \frac{2}{3}\times100
 =
 66.67\%
-\]
+$$
 
 Weighted score:
 
-\[
+$$
 \frac{0.25+0.85}{0.25+0.25+0.85}\times100
 =
 81.48\%
-\]
+$$
 
 Thus both players have identical ordinary accuracy but substantially different weighted performance.
 
@@ -1818,55 +1818,55 @@ This illustrates the purpose of the scoring system.
 
 The final score is normalized by:
 
-\[
+$$
 \sum_iw_i
-\]
+$$
 
 This means a player who answers every question correctly receives:
 
-\[
+$$
 100\%
-\]
+$$
 
 regardless of the difficulty composition of the quiz.
 
 If:
 
-\[
+$$
 Y_i=1
-\]
+$$
 
 for every question, then:
 
-\[
+$$
 \sum_iw_iY_i
 =
 \sum_iw_i
-\]
+$$
 
 and therefore:
 
-\[
+$$
 S=100\%
-\]
+$$
 
 Similarly, if every question is answered incorrectly:
 
-\[
+$$
 \sum_iw_iY_i=0
-\]
+$$
 
 so:
 
-\[
+$$
 S=0\%
-\]
+$$
 
 Therefore:
 
-\[
+$$
 0\leq S\leq100
-\]
+$$
 
 for valid non-empty answer sequences.
 
@@ -1880,35 +1880,35 @@ For a completed quiz with at least one question:
 
 All answers correct:
 
-\[
+$$
 P=W_{\max}
-\]
+$$
 
 therefore:
 
-\[
+$$
 S=100\%
-\]
+$$
 
 ### Minimum
 
 All answers incorrect:
 
-\[
+$$
 P=0
-\]
+$$
 
 therefore:
 
-\[
+$$
 S=0\%
-\]
+$$
 
 Thus:
 
-\[
+$$
 0\leq\text{weighted percentage}\leq100
-\]
+$$
 
 ---
 
@@ -1916,41 +1916,41 @@ Thus:
 
 The current system defines:
 
-\[
+$$
 w_E=0.25
-\]
+$$
 
-\[
+$$
 w_M=0.50
-\]
+$$
 
-\[
+$$
 w_H=0.85
-\]
+$$
 
 Therefore:
 
-\[
+$$
 w_E<w_M<w_H
-\]
+$$
 
 The increments are:
 
-\[
+$$
 w_M-w_E=0.25
-\]
+$$
 
 and:
 
-\[
+$$
 w_H-w_M=0.35
-\]
+$$
 
 The hard-to-easy weight ratio is:
 
-\[
+$$
 \frac{0.85}{0.25}=3.4
-\]
+$$
 
 Thus a correct hard question contributes 3.4 times as many raw weighted points as a correct easy question.
 
@@ -2155,9 +2155,9 @@ This supports reuse with different sequence containers while preserving a simple
 
 Let:
 
-\[
+$$
 n=|\text{answers}|
-\]
+$$
 
 be the number of answered questions.
 
@@ -2165,9 +2165,9 @@ be the number of answered questions.
 
 Dictionary lookup is approximately:
 
-\[
+$$
 O(1)
-\]
+$$
 
 after normalization.
 
@@ -2180,25 +2180,25 @@ The function performs:
 
 Therefore:
 
-\[
+$$
 O(1)
-\]
+$$
 
 ## `calculate_weighted_score()`
 
 The function processes every answer once:
 
-\[
+$$
 O(n)
-\]
+$$
 
 Each answer performs constant-time work.
 
 Therefore:
 
-\[
+$$
 \boxed{O(n)}
-\]
+$$
 
 time complexity.
 
@@ -2217,9 +2217,9 @@ It does not create a second structure proportional to the number of answers.
 
 Therefore additional working memory is:
 
-\[
+$$
 O(1)
-\]
+$$
 
 excluding the input sequence itself.
 
@@ -2231,17 +2231,17 @@ The input answers remain owned by the caller.
 
 The scoring calculation uses simple additions and division:
 
-\[
+$$
 P=\sum_iw_iY_i
-\]
+$$
 
-\[
+$$
 W=\sum_iw_i
-\]
+$$
 
-\[
+$$
 S=\frac{P}{W}\times100
-\]
+$$
 
 The configured weights are small finite decimal values, so numerical issues are minimal for normal quiz sizes.
 
@@ -2276,11 +2276,11 @@ There is no randomness in:
 
 Therefore:
 
-\[
+$$
 X_{\text{same input}}
 \Rightarrow
 Y_{\text{same output}}
-\]
+$$
 
 This is important for reproducibility and testing.
 
@@ -2300,13 +2300,13 @@ hard    correct
 
 the score will always be:
 
-\[
+$$
 \frac{0.25+0+0.85}
 {0.25+0.50+0.85}
 \times100
 =
 68.75\%
-\]
+$$
 
 No random seed is required by the scoring module.
 
@@ -2600,15 +2600,15 @@ The documentation in the source explicitly defines:
 
 Therefore the denominator is:
 
-\[
+$$
 \sum_iw_i
-\]
+$$
 
 not:
 
-\[
+$$
 \sum_{i:Y_i=1}w_i
-\]
+$$
 
 This is essential.
 
@@ -2622,20 +2622,20 @@ The implemented normalization instead penalizes missed high-weight questions app
 
 The implemented formula is:
 
-\[
+$$
 S=
 \frac{\sum_iw_iY_i}
 {\sum_iw_i}
 \times100
-\]
+$$
 
 An incorrect alternative would be:
 
-\[
+$$
 \frac{\sum_{i:Y_i=1}w_i}
 {\sum_{i:Y_i=1}w_i}
 \times100
-\]
+$$
 
 which would produce 100% whenever at least one question was correct.
 
@@ -2647,47 +2647,47 @@ The current implementation avoids this because **all answered questions contribu
 
 For valid answer records:
 
-\[
+$$
 w_i>0
-\]
+$$
 
 and:
 
-\[
+$$
 Y_i\in\{0,1\}
-\]
+$$
 
 Therefore:
 
-\[
+$$
 0\leq w_iY_i\leq w_i
-\]
+$$
 
 Summing:
 
-\[
+$$
 0\leq
 \sum_iw_iY_i
 \leq
 \sum_iw_i
-\]
+$$
 
 Dividing by the positive denominator:
 
-\[
+$$
 0\leq
 \frac{\sum_iw_iY_i}
 {\sum_iw_i}
 \leq1
-\]
+$$
 
 Multiplying by 100:
 
-\[
+$$
 \boxed{
 0\leq S\leq100
 }
-\]
+$$
 
 Thus the weighted percentage is naturally bounded between 0% and 100%.
 
@@ -2744,34 +2744,34 @@ Suppose a six-question quiz contains:
 
 Weighted points:
 
-\[
+$$
 P=0.25+0+0.50+0.50+0+0.85
-\]
+$$
 
-\[
+$$
 P=2.10
-\]
+$$
 
 Maximum weight:
 
-\[
+$$
 W=0.25+0.25+0.50+0.50+0.85+0.85
-\]
+$$
 
-\[
+$$
 W=3.20
-\]
+$$
 
 Weighted percentage:
 
-\[
+$$
 S=
 \frac{2.10}{3.20}\times100
-\]
+$$
 
-\[
+$$
 S=65.625\%
-\]
+$$
 
 The returned result is therefore:
 
@@ -2929,9 +2929,9 @@ weighted_percentage = 0.0
 
 The expected value should be independently calculated from:
 
-\[
+$$
 \frac{\sum_iw_iY_i}{\sum_iw_i}\times100
-\]
+$$
 
 ---
 
@@ -3002,43 +3002,43 @@ For valid non-empty inputs, the following properties should hold.
 
 ### Maximum weight is positive
 
-\[
+$$
 W_{\max}>0
-\]
+$$
 
 ### Weighted points are non-negative
 
-\[
+$$
 P\geq0
-\]
+$$
 
 ### Weighted points cannot exceed maximum weight
 
-\[
+$$
 P\leq W_{\max}
-\]
+$$
 
 ### Weighted percentage is bounded
 
-\[
+$$
 0\leq S\leq100
-\]
+$$
 
 ### All-correct condition
 
-\[
+$$
 P=W_{\max}
 \Rightarrow
 S=100
-\]
+$$
 
 ### All-incorrect condition
 
-\[
+$$
 P=0
 \Rightarrow
 S=0
-\]
+$$
 
 These invariants provide strong property-based testing opportunities.
 
@@ -3048,27 +3048,27 @@ These invariants provide strong property-based testing opportunities.
 
 For every valid answer:
 
-\[
+$$
 Y_i\in\{0,1\}
-\]
+$$
 
 and:
 
-\[
+$$
 w_i>0
-\]
+$$
 
 Therefore:
 
-\[
+$$
 0\leq w_iY_i\leq w_i
-\]
+$$
 
 Summing across all answers gives:
 
-\[
+$$
 0\leq P\leq W_{\max}
-\]
+$$
 
 which proves the score bounds.
 
@@ -3080,11 +3080,11 @@ This is useful for validating the implementation beyond a few manually selected 
 
 The scoring system is computationally lightweight.
 
-For a quiz containing \(n\) questions:
+For a quiz containing $n$ questions:
 
-\[
+$$
 O(n)
-\]
+$$
 
 operations are required for aggregate scoring.
 
@@ -3311,47 +3311,47 @@ The entire scoring system can be summarized by three equations.
 
 ## Difficulty weight
 
-\[
+$$
 w_i=w(d_i)
-\]
+$$
 
 where:
 
-\[
+$$
 w(d)=
 \begin{cases}
 0.25 & d=\text{easy}\\
 0.50 & d=\text{medium}\\
 0.85 & d=\text{hard}
 \end{cases}
-\]
+$$
 
 ## Question points
 
-\[
+$$
 P_i=w_iY_i
-\]
+$$
 
 where:
 
-\[
+$$
 Y_i=
 \begin{cases}
 1 & \text{correct}\\
 0 & \text{incorrect}
 \end{cases}
-\]
+$$
 
 ## Final weighted percentage
 
-\[
+$$
 \boxed{
 S=
 \frac{\sum_{i=1}^{n}w_iY_i}
 {\sum_{i=1}^{n}w_i}
 \times100
 }
-\]
+$$
 
 These three equations completely define the scoring logic implemented in the module.
 
@@ -3414,11 +3414,11 @@ These are not missing implementation details; they are outside the current scori
 
 The current model is intentionally:
 
-\[
+$$
 \text{difficulty weight}
 \times
 \text{binary correctness}
-\]
+$$
 
 followed by normalization.
 
@@ -3504,22 +3504,22 @@ is_correct
 
 and reconstruct:
 
-\[
+$$
 w_i
-\]
+$$
 
 then:
 
-\[
+$$
 P_i=w_iY_i
-\]
+$$
 
 and finally:
 
-\[
+$$
 S=
 \frac{\sum_iP_i}{\sum_iw_i}\times100
-\]
+$$
 
 This makes the scoring system transparent and explainable.
 
@@ -3610,30 +3610,30 @@ calculate_weighted_score()
 
 The fundamental mathematical model is:
 
-\[
+$$
 \boxed{
 S=
 \frac{\sum_iw_iY_i}
 {\sum_iw_i}
 \times100
 }
-\]
+$$
 
 with:
 
-\[
+$$
 w_{\text{easy}}=0.25,
 \qquad
 w_{\text{medium}}=0.50,
 \qquad
 w_{\text{hard}}=0.85
-\]
+$$
 
 and:
 
-\[
+$$
 Y_i\in\{0,1\}
-\]
+$$
 
 for incorrect and correct answers respectively.
 

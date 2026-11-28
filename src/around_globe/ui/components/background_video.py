@@ -16,21 +16,6 @@ BACKGROUND_VIDEO = (
     / "video5.mp4"
 )
 
-BACKGROUND_IMAGE = (
-    Path(__file__).resolve().parent.parent
-    / "assets"
-    / "image1.jpeg"  # <-- Update to your exact image filename
-)
-
-@st.cache_data(show_spinner=False)
-def load_image_base64(image_path: str) -> str:
-    """Load an image file and encode it as Base64."""
-    path = Path(image_path)
-    if not path.exists():
-        raise FileNotFoundError(f"Background image not found: {path}")
-    return base64.b64encode(path.read_bytes()).decode("utf-8")
-
-
 @st.cache_data(show_spinner=False)
 def load_video_base64(video_path: str) -> str:
     """
@@ -57,7 +42,6 @@ def render_background_video() -> None:
     video_base64 = load_video_base64(
         str(BACKGROUND_VIDEO)
     )
-    image_base64 = load_image_base64(str(BACKGROUND_IMAGE))
 
     html = f"""
     <style>
@@ -116,28 +100,21 @@ def render_background_video() -> None:
 
     </style>
 
-    <img
+    <video
         id="earth-background"
-        src="data:image/jpeg;base64,{image_base64}"
-        alt="Earth background"
-    />
+        autoplay
+        muted
+        loop
+        playsinline
+        preload="auto"
+    >
+        <source
+            src="data:video/mp4;base64,{video_base64}"
+            type="video/mp4"
+        >
+    </video>
 
     <div id="earth-background-overlay"></div>
     """
 
     st.html(html)
-
-
-    # <video
-    #     id="earth-background"
-    #     autoplay
-    #     muted
-    #     loop
-    #     playsinline
-    #     preload="auto"
-    # >
-    #     <source
-    #         src="data:video/mp4;base64,{video_base64}"
-    #         type="video/mp4"
-    #     >
-    # </video>

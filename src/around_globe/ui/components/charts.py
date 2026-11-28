@@ -19,7 +19,7 @@ Design notes
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import Anyc
 
 import pandas as pd
 import plotly.express as px
