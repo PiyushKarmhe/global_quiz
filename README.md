@@ -373,7 +373,7 @@ Wrong answers earn 0 points but **still count in the denominator**.
 
 | Player | Answers | Weighted score |
 |---|---|---:|
-| A | Easy ✔, Easy ✔, Hard ✘ | 29.63 % |
+| A | Easy ✔, Easy ✔, Hard ✘ | 37.04 % |
 | B | Easy ✘, Easy ✔, Hard ✔ | **81.48 %** |
 
 The leaderboard ranks by weighted percentage → weighted points → accuracy → earlier completion time.

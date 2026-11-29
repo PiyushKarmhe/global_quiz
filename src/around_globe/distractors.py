@@ -924,7 +924,11 @@ def select_value_distractors(
             continue
 
         if multi_value:
-            values = split_values(raw_value)
+            values = [
+                item.strip()
+                for item in str(raw_value).split(";")
+                if item.strip()
+            ]
         else:
             values = [str(raw_value).strip()]
 
