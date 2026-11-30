@@ -1,21 +1,19 @@
 """
-Quiz session management.
+Create a quiz session.
 
-This module manages:
-- question progression
-- answer validation
-- correctness
-- basic performance statistics
-- difficulty-weighted scoring
+Parameters
+----------
+questions : list[dict[str, Any]]
+    Generated questions (see ``question_generator``).
+session_id : str, optional
+    Unique identifier for this attempt.
+quiz_seed : int, optional
+    Seed that generated the quiz, kept for reproducibility.
 
-The quiz engine does not handle:
-- Streamlit UI
-- timestamps
-- persistence
-- empirical dataset writing
-
-Those responsibilities belong to the application
-and empirical logging layers.
+Raises
+------
+ValueError
+    If ``questions`` is empty.
 """
 
 from __future__ import annotations
@@ -56,6 +54,23 @@ class QuizSession:
         session_id: str | None = None,
         quiz_seed: int | None = None,
     ) -> None:
+        """
+        Create a quiz session.
+
+        Parameters
+        ----------
+        questions : list[dict[str, Any]]
+            Generated questions (see ``question_generator``).
+        session_id : str, optional
+            Unique identifier for this attempt.
+        quiz_seed : int, optional
+            Seed that generated the quiz, kept for reproducibility.
+
+        Raises
+        ------
+        ValueError
+            If ``questions`` is empty.
+        """
 
         if not questions:
             raise ValueError(
@@ -94,12 +109,19 @@ class QuizSession:
 
     def get_current_question(self) -> dict[str, Any] | None:
         """
-        Return the current question for presentation.
+        Return the current question in a form that is safe to display.
 
-        Internal answer metadata is not exposed through this
-        method. The complete generated question remains stored
-        internally and can be accessed by the logging layer
-        when an answer is submitted.
+        Only presentation data is exposed. The correct answer and the
+        generator metadata are deliberately left out; the only metadata
+        key passed through is ``flag_url``.
+
+        Returns
+        -------
+        dict[str, Any] or None
+            ``question_id``, ``question_number``, ``total_questions``,
+            ``question_type``, ``difficulty``, ``prompt``, ``options``
+            (a copy) and ``metadata`` (``flag_url`` if present).
+            ``None`` once the quiz is finished.
         """
 
         if self.is_finished:
@@ -129,12 +151,18 @@ class QuizSession:
 
     def get_current_question_full(self) -> dict[str, Any] | None:
         """
-        Return the complete generated question.
+        Return the complete current question, including metadata.
 
-        This method is intended for the empirical logging layer
-        and trusted application code.
+        Intended for trusted application code and the empirical
+        logging layer. Contains the correct answer, so it must never be
+        shown to the player.
 
-        The complete generator metadata is preserved.
+        Returns
+        -------
+        dict[str, Any] or None
+            A copy of the full generated question (with copied
+            ``options`` and ``metadata``). ``None`` once the quiz is
+            finished.
         """
 
         if self.is_finished:
@@ -153,11 +181,17 @@ class QuizSession:
     
     def get_current_question_for_logging(self):
         """
-        Return the complete internal question object for empirical logging.
+        Return the current question fields needed for empirical logging.
 
-        This method is intended for the application logging layer only.
-        The normal presentation method deliberately exposes only safe
-        metadata.
+        Contains the correct answer; intended for the application
+        logging layer only.
+
+        Returns
+        -------
+        dict[str, Any] or None
+            ``question_id``, ``question_type``, ``difficulty``,
+            ``prompt``, ``options`` (copy), ``correct_answer`` and a
+            copy of ``metadata``. ``None`` once the quiz is finished.
         """
 
         if self.is_finished:

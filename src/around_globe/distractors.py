@@ -1,3 +1,33 @@
+"""
+Similarity-based distractor selection.
+
+This module decides which *wrong answers* appear in a question, and
+therefore how hard it is. The idea:
+
+1. Score how similar every candidate is to the correct answer
+   (:func:`calculate_country_similarity`, built from 11 weighted
+   features: border, continent, region, currency, language, capital,
+   population, area, GDP, GDP per capita and life expectancy).
+2. Convert the difficulty into a target similarity
+   (:func:`get_calibrated_target`): a percentile of the candidate pool
+   (easy 25th, medium 60th, hard 90th).
+3. Turn similarities into sampling probabilities with a Gaussian-shaped
+   preference centred on the target (:func:`similarity_probabilities`).
+4. Sample distractors without replacement.
+
+Three selectors are provided: :func:`select_distractors` (country-name
+options), :func:`select_value_distractors` (currency / language values
+from similar countries) and a numeric ranking selector.
+
+Similarity measures
+-------------------
+categorical : 1 if equal, else 0.
+Jaccard     : ``|A ∩ B| / |A ∪ B|`` for multi-valued fields.
+numeric     : ``exp(-|log10 a - log10 b| / sigma)`` (compares ratios).
+border      : 1 if either country lists the other as a neighbour.
+Missing or excluded features are dropped and the remaining weights are
+renormalised.
+"""
 
 from __future__ import annotations
 
@@ -125,7 +155,20 @@ def categorical_similarity(
     value_a: Any,
     value_b: Any,
 ) -> float | None:
-    """Return 1 for a match, 0 for a mismatch, None if missing."""
+    """
+    Compare two categorical values.
+
+    Parameters
+    ----------
+    value_a, value_b : Any
+        Values to compare (e.g. two continents).
+
+    Returns
+    -------
+    float or None
+        ``1.0`` if the normalised values are equal, ``0.0`` if they
+        differ, ``None`` if either value is missing.
+    """
 
     if is_missing(value_a) or is_missing(value_b):
         return None
@@ -139,7 +182,25 @@ def jaccard_similarity(
     value_a: Any,
     value_b: Any,
 ) -> float | None:
-    """Calculate Jaccard similarity between two sets."""
+    r"""
+    Jaccard similarity of two multi-valued fields.
+
+    .. math:: J(A, B) = |A \cap B| / |A \cup B|
+
+    Parameters
+    ----------
+    value_a, value_b : Any
+        Semicolon-separated fields (e.g. languages or currencies).
+
+    Returns
+    -------
+    float or None
+        Similarity in [0, 1]; ``None`` if either set is empty.
+
+    Examples
+    --------
+    ``"German;French"`` vs ``"French;Italian"`` gives 1/3.
+    """
 
     set_a = split_values(value_a)
     set_b = split_values(value_b)
@@ -155,10 +216,31 @@ def numeric_similarity(
     value_b: Any,
     sigma: float = 1.0,
 ) -> float | None:
-    """
-    Calculate similarity for positive, skewed numeric values.
+    r"""
+    Similarity of two positive numbers on a logarithmic scale.
 
-    Uses exponential decay of log10 distance.
+    .. math:: S(a, b) = \exp(-|\log_{10} a - \log_{10} b| / \sigma)
+
+    The measure compares **ratios**, so 1 M vs 2 M is as similar as
+    100 M vs 200 M (about 0.74 with ``sigma=1``).
+
+    Parameters
+    ----------
+    value_a, value_b : Any
+        Numbers to compare. Must be positive and finite.
+    sigma : float, default=1.0
+        Decay scale. Larger values make differences matter less.
+
+    Returns
+    -------
+    float or None
+        Similarity in (0, 1]. ``None`` if either value is missing,
+        non-numeric, non-positive or non-finite.
+
+    Raises
+    ------
+    ValueError
+        If ``sigma`` is not positive.
     """
 
     if is_missing(value_a) or is_missing(value_b):
@@ -188,7 +270,22 @@ def border_similarity(
     country_a: pd.Series,
     country_b: pd.Series,
 ) -> float | None:
-    """Return 1 if countries share a border, otherwise 0."""
+    """
+    Check whether two countries share a land border.
+
+    Parameters
+    ----------
+    country_a, country_b : pandas.Series
+        Country rows with ``iso3`` and ``borders`` (ISO3 codes
+        separated by ``;``).
+
+    Returns
+    -------
+    float or None
+        ``1.0`` if either country lists the other's ISO3 code,
+        ``0.0`` otherwise, ``None`` if an ISO3 code is missing or
+        neither country has border data.
+    """
 
     borders_a = split_values(country_a.get("borders"))
     borders_b = split_values(country_b.get("borders"))
@@ -218,7 +315,22 @@ def country_similarity_breakdown(
     country_a: pd.Series,
     country_b: pd.Series,
 ) -> dict[str, float | None]:
-    """Calculate the similarity of each country feature."""
+    """
+    Compute the similarity of every feature for two countries.
+
+    Parameters
+    ----------
+    country_a, country_b : pandas.Series
+        Country rows from the master dataset.
+
+    Returns
+    -------
+    dict[str, float or None]
+        Keys: ``continent``, ``region``, ``border``, ``currency``,
+        ``language``, ``capital``, ``population``, ``area``, ``gdp``,
+        ``gdp_per_capita``, ``life_expectancy``. Each value is in
+        [0, 1] or ``None`` if it cannot be computed.
+    """
 
     return {
         "continent": categorical_similarity(
@@ -277,9 +389,29 @@ def get_question_feature_exclusions(
     additional_exclusions: set[str] | None = None,
 ) -> set[str]:
     """
-    Get the features excluded for a question type.
+    Return the features excluded from similarity for a question type.
 
-    Additional exclusions can be supplied by the caller.
+    Features that define or reveal the answer are excluded so they do
+    not influence which distractors are chosen.
+
+    Parameters
+    ----------
+    question_type : str or None
+        Question type (a key of ``QUESTION_FEATURE_EXCLUSIONS``), or
+        ``None`` to apply only ``additional_exclusions``.
+    additional_exclusions : set[str], optional
+        Extra features to exclude, e.g. ``{"border"}``.
+
+    Returns
+    -------
+    set[str]
+        The combined set of excluded feature names.
+
+    Raises
+    ------
+    ValueError
+        If an excluded feature is not in ``FEATURE_WEIGHTS``, or the
+        question type has no exclusion configuration.
     """
 
     exclusions = set()
@@ -318,14 +450,35 @@ def calculate_country_similarity(
     country_b: pd.Series,
     exclude_features: set[str] | None = None,
 ) -> float:
-    """
-    Calculate weighted similarity between two countries.
+    r"""
+    Weighted similarity between two countries.
 
-    Missing and excluded features do not contribute.
-    Remaining weights are normalized.
+    .. math::
+        S(A, B) = \frac{\sum_{f \in F} w_f s_f}{\sum_{f \in F} w_f}
 
-    If both rows represent the same country (identified
-    by ISO3), the similarity is exactly 1.0.
+    where ``F`` is the set of features that are neither missing nor
+    excluded, ``w_f`` comes from ``FEATURE_WEIGHTS`` and ``s_f`` from
+    :func:`country_similarity_breakdown`. Dropping features and
+    renormalising means missing data removes evidence instead of
+    counting as "dissimilar".
+
+    Parameters
+    ----------
+    country_a, country_b : pandas.Series
+        Country rows from the master dataset.
+    exclude_features : set[str], optional
+        Features to ignore (see :func:`get_question_feature_exclusions`).
+
+    Returns
+    -------
+    float
+        Similarity in [0, 1]. Exactly ``1.0`` if both rows have the
+        same ISO3 code; ``0.0`` if no feature is usable.
+
+    Raises
+    ------
+    ValueError
+        If ``exclude_features`` contains an unknown feature.
     """
 
     exclude_features = exclude_features or set()
@@ -408,13 +561,30 @@ def get_calibrated_target(
     difficulty: str,
 ) -> float:
     """
-    Calculate a target similarity using the candidate distribution.
+    Convert a difficulty level into a target similarity for this pool.
 
-    Easy   -> 25th percentile
-    Medium -> 60th percentile
-    Hard   -> 90th percentile
+    The target is a percentile of the actual candidate similarities,
+    so it always lies inside the available range:
+    easy = 25th, medium = 60th, hard = 90th percentile.
 
-    This adapts the target to the available candidate pool.
+    Parameters
+    ----------
+    similarities : dict[str, float]
+        Candidate name -> similarity to the correct answer (in [0, 1]).
+    difficulty : {"easy", "medium", "hard"}
+        Requested difficulty.
+
+    Returns
+    -------
+    float
+        Target similarity (``numpy.quantile`` with linear
+        interpolation).
+
+    Raises
+    ------
+    ValueError
+        If the difficulty is unknown, ``similarities`` is empty, or any
+        score is non-finite or outside [0, 1].
     """
 
     if difficulty not in DIFFICULTY_PERCENTILES:
@@ -457,11 +627,41 @@ def similarity_probabilities(
     temperature: float = DEFAULT_TEMPERATURE,
     target: float | None = None,
 ) -> dict[str, float]:
-    """
-    Convert candidate similarity scores into probabilities.
+    r"""
+    Turn candidate similarities into selection probabilities.
 
-    If target is not supplied, use the original fixed target.
-    For calibrated selection, pass get_calibrated_target().
+    .. math::
+        P_i = \frac{\exp(-(s_i - t)^2 / (2T^2))}
+                   {\sum_j \exp(-(s_j - t)^2 / (2T^2))}
+
+    Candidates whose similarity ``s_i`` is close to the target ``t``
+    receive the highest probability; ``T`` controls how sharply.
+
+    Parameters
+    ----------
+    similarities : dict[str, float]
+        Candidate name -> similarity in [0, 1].
+    difficulty : {"easy", "medium", "hard"}
+        Requested difficulty. Used to look up the fixed target when
+        ``target`` is not given.
+    temperature : float, default=DEFAULT_TEMPERATURE
+        Gaussian width ``T`` (0.20). Smaller = more concentrated.
+    target : float, optional
+        Target similarity in [0, 1]. Pass the value from
+        :func:`get_calibrated_target` for pool-adaptive difficulty;
+        otherwise ``DIFFICULTY_TARGETS[difficulty]`` is used.
+
+    Returns
+    -------
+    dict[str, float]
+        Candidate name -> probability (sums to 1). Empty dict if there
+        are no candidates.
+
+    Raises
+    ------
+    ValueError
+        If the difficulty is unknown, ``temperature <= 0``, scores are
+        non-finite or outside [0, 1], or ``target`` is outside [0, 1].
     """
 
     if difficulty not in DIFFICULTY_TARGETS:
@@ -522,13 +722,32 @@ def validate_candidate_pool(
     candidate_filter: Callable[[pd.Series], bool] | None = None,
 ) -> pd.DataFrame:
     """
-    Return a validated pool of unique country-name candidates.
+    Build the pool of valid country-name candidates.
 
-    Excludes:
-    - Missing country names.
-    - The correct country.
-    - Duplicate names, ignoring case and whitespace.
-    - Candidates rejected by candidate_filter.
+    Removes rows with a missing name, the correct country itself,
+    duplicate names (ignoring case and whitespace) and any row rejected
+    by ``candidate_filter``.
+
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        Country dataset with a ``country_name`` column.
+    correct_country : pandas.Series
+        Row of the correct country.
+    candidate_filter : callable, optional
+        Function ``row -> bool``; only rows returning ``True`` are kept
+        (e.g. "not a neighbour", "different continent").
+
+    Returns
+    -------
+    pandas.DataFrame
+        The remaining candidate rows.
+
+    Raises
+    ------
+    ValueError
+        If ``df`` has no ``country_name`` column, or the correct
+        country has no (or a missing) name.
     """
 
     if "country_name" not in df.columns:
@@ -601,22 +820,54 @@ def select_distractors(
     calibrate_difficulty: bool = True,
 ) -> dict[str, Any]:
     """
-    Select country-name distractors.
+    Select country-name distractors by similarity.
 
-    Returns:
-        {
-            "distractors": [...],
-            "similarity_scores": {...},
-            "selection_probabilities": {...},
-            "target_similarity": float,
-            "fixed_target": float,
-            "excluded_features": set,
-            "candidate_count": int
-        }
+    Pipeline: validate the candidate pool -> similarity of every
+    candidate to the correct country (features excluded per
+    ``question_type``/``exclude_features``) -> calibrated target ->
+    probabilities -> sample ``n_distractors`` without replacement.
 
-    This function is for templates whose answer options are
-    country names. It does not generate capital, currency,
-    continent, or numeric answer options.
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        Country dataset.
+    correct_country : pandas.Series
+        Row of the correct country.
+    difficulty : {"easy", "medium", "hard"}
+        Requested difficulty.
+    n_distractors : int, default=3
+        Number of distractors to select.
+    exclude_features : set[str], optional
+        Extra similarity features to ignore.
+    temperature : float, default=0.20
+        Gaussian width used in :func:`similarity_probabilities`.
+    rng : numpy.random.Generator, optional
+        Random generator. A new unseeded one is created if ``None``.
+    candidate_filter : callable, optional
+        ``row -> bool`` filter applied to the candidate pool.
+    question_type : str, optional
+        Question type; supplies the default feature exclusions.
+    calibrate_difficulty : bool, default=True
+        If ``True`` use percentile-calibrated targets, otherwise the
+        fixed ``DIFFICULTY_TARGETS``.
+
+    Returns
+    -------
+    dict[str, Any]
+        ``distractors`` (names), ``similarity_scores`` and
+        ``selection_probabilities`` of the chosen names,
+        ``target_similarity`` (the target actually used),
+        ``fixed_target``, ``excluded_features`` and
+        ``candidate_count``.
+
+    Raises
+    ------
+    ValueError
+        If the difficulty is unknown, ``n_distractors < 1``,
+        ``temperature <= 0``, or too few valid candidates exist.
+    RuntimeError
+        If the correct answer or a duplicate was selected (internal
+        consistency check).
     """
 
     if difficulty not in DIFFICULTY_TARGETS:
@@ -754,25 +1005,54 @@ def select_value_distractors(
     rng: np.random.Generator | None = None,
     multi_value: bool = False,
 ) -> dict[str, Any]:
-    """
-    Select non-country answer values using country similarity.
+    r"""
+    Select non-country distractors (currencies, languages) by similarity.
 
-    The idea is:
+    Every distinct value in ``answer_column`` is a candidate, except the
+    values the correct country already has. A value's score is the
+    **highest similarity** between the correct country and any country
+    that has that value:
 
-        target country
-              ↓
-        similar countries
-              ↓
-        their answer values
-              ↓
-        difficulty calibration
-              ↓
-        sampled distractor values
+    .. math:: s(v) = \max_{c \in \text{countries with } v} S(\text{target}, c)
 
-    This makes difficulty meaningful for categorical answer
-    types such as currency and language.
+    The scores are then calibrated and sampled as in
+    :func:`select_distractors`.
 
-    The correct country's valid answer values are excluded.
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        Country dataset.
+    correct_country : pandas.Series
+        Row of the correct country.
+    answer_column : str
+        Column that contains the values (e.g. ``"currency_codes"``).
+    difficulty : {"easy", "medium", "hard"}
+        Requested difficulty.
+    n_distractors : int, default=3
+        Number of values to select.
+    question_type : str, optional
+        Question type for feature exclusions (may be ``None``).
+    exclude_features : set[str], optional
+        Extra similarity features to ignore.
+    temperature : float, default=0.20
+        Gaussian width used in :func:`similarity_probabilities`.
+    rng : numpy.random.Generator, optional
+        Random generator. A new unseeded one is created if ``None``.
+    multi_value : bool, default=False
+        ``True`` if the column holds several values separated by ``;``.
+
+    Returns
+    -------
+    dict[str, Any]
+        ``distractors`` (values as displayed), ``similarity_scores``,
+        ``selection_probabilities``, ``target_similarity``,
+        ``fixed_target`` and ``candidate_count``.
+
+    Raises
+    ------
+    ValueError
+        If the difficulty is unknown, ``n_distractors < 1``, the column
+        does not exist, or too few distinct values are available.
     """
 
     if difficulty not in DIFFICULTY_TARGETS:
@@ -974,19 +1254,39 @@ def select_numeric_ranking_candidates(
     temperature: float = DEFAULT_TEMPERATURE,
 ) -> dict[str, Any]:
     """
-    Select country options whose numeric values
-    have difficulty-controlled similarity.
+    Select countries whose numeric values are close to a reference.
 
-    The correct country is selected first.
+    Unused legacy variant; the maintained implementation is
+    ``question_generator.select_numeric_ranking_candidates``.
 
-    Distractors are sampled according to their
-    numerical similarity to the correct country.
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        Country dataset.
+    correct_country : pandas.Series
+        Reference country.
+    numeric_column : str
+        Column that holds the compared values.
+    difficulty : {"easy", "medium", "hard"}
+        Requested difficulty.
+    n_options : int, default=4
+        Number of countries to return (reference included).
+    rng : numpy.random.Generator, optional
+        Random generator.
+    temperature : float, default=0.20
+        Gaussian width used in :func:`similarity_probabilities`.
 
-    Hard:
-        values close to the correct value
+    Returns
+    -------
+    dict[str, Any]
+        ``options``, ``target_similarity``, ``fixed_target``,
+        ``similarity_scores`` and ``selection_probabilities``.
 
-    Easy:
-        values farther from the correct value
+    Raises
+    ------
+    ValueError
+        If the difficulty is unknown, the column is missing, the
+        reference has no valid value, or too few candidates exist.
     """
 
     if rng is None:

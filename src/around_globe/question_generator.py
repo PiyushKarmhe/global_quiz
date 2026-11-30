@@ -1,3 +1,33 @@
+"""
+Multiple-choice question generation.
+
+This module turns the master country dataset into complete quiz
+questions. Every question has a prompt, exactly four options and
+exactly one correct answer.
+
+Pipeline for one question (see :func:`generate_question`):
+
+1. Choose a difficulty (:func:`choose_difficulty`).
+2. Find the question types the dataset supports and choose one with a
+   softmax over baseline difficulty (``difficulty`` module).
+3. Pick a target country that has valid data for that type.
+4. Build the options with the type-specific generator registered in
+   ``QUESTION_GENERATORS``. Wrong answers are sampled by similarity to
+   the correct answer (``distractors`` module).
+5. Validate the result (:func:`validate_question`).
+
+Supported question types: ``country_to_capital``,
+``capital_to_country``, ``country_to_continent``,
+``continent_to_country``, ``country_to_currency``,
+``country_to_languages``, ``flag_to_country``, ``country_to_borders``
+and the numeric rankings ``population_ranking``, ``area_ranking``,
+``gdp_ranking``, ``gdp_per_capita_ranking`` and
+``life_expectancy_ranking``.
+
+A single seeded ``numpy.random.Generator`` is passed through every
+step, so the same seed reproduces the same quiz.
+"""
+
 import numpy as np
 import pandas as pd
 
@@ -185,10 +215,37 @@ def sample_unique_options(
     rng=None,
 ):
     """
-    Create options containing exactly one correct answer.
+    Build a shuffled option list with exactly one correct answer.
 
-    Candidate answers are deduplicated and the correct answer
-    is excluded from the distractor pool.
+    Candidates are cleaned and de-duplicated (ignoring case and
+    whitespace), the correct answer is removed from the pool, and
+    ``n_options - 1`` distractors are drawn uniformly without
+    replacement. The correct answer is added and the list is shuffled.
+
+    Parameters
+    ----------
+    correct_answer : Any
+        The correct answer.
+    candidate_answers : Iterable[Any]
+        Possible distractors. May contain duplicates, missing values
+        and the correct answer itself.
+    n_options : int, default=DEFAULT_N_OPTIONS
+        Total number of options to return (correct answer included).
+    rng : numpy.random.Generator, optional
+        Random generator. A new unseeded generator is created if
+        ``None``.
+
+    Returns
+    -------
+    list[str]
+        ``n_options`` unique options in random order.
+
+    Raises
+    ------
+    ValueError
+        If fewer than ``n_options - 1`` distinct distractors are
+        available, or if the final list contains duplicates or does not
+        contain the correct answer exactly once.
     """
 
     if rng is None:
@@ -258,7 +315,32 @@ def sample_unique_options(
 
 
 def validate_question(question):
-    """Validate the common question structure."""
+    """
+    Validate the common structure of a generated question.
+
+    Checks that all required fields are present, that there are
+    exactly four options, that the options are unique after
+    normalisation, and that the correct answer is among them.
+
+    Parameters
+    ----------
+    question : dict[str, Any]
+        Question dictionary. Required keys: ``question_id``,
+        ``question_type``, ``difficulty``, ``prompt``,
+        ``correct_answer``, ``options`` and ``metadata``.
+
+    Returns
+    -------
+    bool
+        ``True`` if the question is valid.
+
+    Raises
+    ------
+    ValueError
+        If a field is missing, the number of options is not four,
+        options are duplicated, or the correct answer is not among
+        the options.
+    """
 
     required_fields = {
         "question_id",
@@ -350,7 +432,37 @@ def generate_country_name_options(
     question_type,
     rng=None,
 ):
-    """Generate country-name options using country similarity."""
+    """
+    Build country-name options using country similarity.
+
+    Selects three distractor countries with
+    ``distractors.select_distractors`` (calibrated to the difficulty),
+    adds the correct country and shuffles the four names.
+
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        Country dataset.
+    correct_country : pandas.Series
+        Row of the country that is the correct answer.
+    difficulty : {"easy", "medium", "hard"}
+        Requested difficulty; controls how similar the distractors are.
+    question_type : str
+        Question type; decides which similarity features are excluded
+        (see ``QUESTION_FEATURE_EXCLUSIONS``).
+    rng : numpy.random.Generator
+        Random generator used for sampling and shuffling. Must be
+        supplied: unlike some helpers it does not create a default.
+
+    Returns
+    -------
+    options : list[str]
+        Four country names in random order.
+    metadata : dict[str, Any]
+        ``target_similarity``, ``fixed_target``, ``candidate_count``,
+        ``similarity_scores`` and ``selection_probabilities`` of the
+        selected distractors.
+    """
 
     result = select_distractors(
         df=df,
@@ -393,7 +505,32 @@ def generate_country_to_capital(
     difficulty,
     rng=None,
 ):
-    """Ask for the capital of a given country."""
+    """
+    Generate "What is the capital of <country>?".
+
+    Distractor *countries* are chosen by similarity to the target (the
+    ``capital`` feature is excluded); their capitals become the wrong
+    options. Hard questions therefore use capitals of similar or
+    neighbouring countries.
+
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        Country dataset.
+    country : pandas.Series
+        Target country (the row being asked about).
+    difficulty : {"easy", "medium", "hard"}
+        Requested difficulty.
+    rng : numpy.random.Generator, optional
+        Random generator.
+
+    Returns
+    -------
+    dict[str, Any]
+        ``prompt``, ``correct_answer`` (the capital), ``options`` (four
+        capitals) and ``metadata`` (difficulty method, similarity
+        scores, selection probabilities, targets).
+    """
 
     correct_answer = str(
         country["capital"]
@@ -472,7 +609,31 @@ def generate_capital_to_country(
     difficulty,
     rng=None,
 ):
-    """Ask which country has a particular capital."""
+    """
+    Generate "Which country has <capital> as its capital?".
+
+    The correct answer is the target country. Distractors are
+    similar countries chosen with ``generate_country_name_options``
+    (the ``capital`` feature is excluded).
+
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        Country dataset.
+    country : pandas.Series
+        Target country; its capital appears in the prompt.
+    difficulty : {"easy", "medium", "hard"}
+        Requested difficulty.
+    rng : numpy.random.Generator
+        Random generator used for sampling and shuffling. Must be
+        supplied.
+
+    Returns
+    -------
+    dict[str, Any]
+        ``prompt``, ``correct_answer`` (country name), ``options``
+        (four country names) and ``metadata``.
+    """
 
     capital = str(
         country["capital"]
@@ -509,7 +670,37 @@ def generate_country_to_continent(
     difficulty,
     rng=None,
 ):
-    """Ask which continent a country belongs to."""
+    """
+    Generate "Which continent is <country> located in?".
+
+    The three wrong continents are drawn **uniformly** from the other
+    continents in the dataset. No similarity model is used here, so the
+    difficulty level does not change the options; it only affects
+    whether this question type is chosen and its score weight.
+
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        Country dataset.
+    country : pandas.Series
+        Target country.
+    difficulty : {"easy", "medium", "hard"}
+        Requested difficulty (not used to select the options).
+    rng : numpy.random.Generator, optional
+        Random generator.
+
+    Returns
+    -------
+    dict[str, Any]
+        ``prompt``, ``correct_answer`` (continent), ``options`` (four
+        continents) and ``metadata``
+        (``difficulty_method='categorical_continent_sampling'``).
+
+    Raises
+    ------
+    ValueError
+        If fewer than three other continents are available.
+    """
 
     correct_answer = str(
         country["continent"]
@@ -557,7 +748,38 @@ def generate_country_to_currency(
     difficulty,
     rng=None,
 ):
-    """Ask which currency code is associated with a country."""
+    """
+    Generate "Which currency code is associated with <country>?".
+
+    The correct answer is one randomly chosen currency of the country.
+    Wrong options are currencies of *similar countries*
+    (``distractors.select_value_distractors``); every currency the
+    target uses is excluded.
+
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        Country dataset.
+    country : pandas.Series
+        Target country.
+    difficulty : {"easy", "medium", "hard"}
+        Requested difficulty.
+    rng : numpy.random.Generator
+        Random generator used to pick the correct currency, sample
+        distractors and shuffle. Must be supplied.
+
+    Returns
+    -------
+    dict[str, Any]
+        ``prompt``, ``correct_answer``, ``options`` and ``metadata``
+        (including ``all_valid_answers``, the country's full currency
+        list).
+
+    Raises
+    ------
+    ValueError
+        If the country has no currency data.
+    """
 
     correct_values = split_multi_value(
         country["currency_codes"]
@@ -628,7 +850,35 @@ def generate_country_to_languages(
     difficulty,
     rng=None,
 ):
-    """Ask which language is listed for a country."""
+    """
+    Generate "Which language is listed for <country>?".
+
+    The correct answer is one randomly chosen language of the country.
+    Wrong options are languages of *similar countries*; all languages
+    the target lists are excluded so no distractor can also be correct.
+
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        Country dataset.
+    country : pandas.Series
+        Target country.
+    difficulty : {"easy", "medium", "hard"}
+        Requested difficulty.
+    rng : numpy.random.Generator
+        Random generator. Must be supplied.
+
+    Returns
+    -------
+    dict[str, Any]
+        ``prompt``, ``correct_answer``, ``options`` and ``metadata``
+        (including ``all_valid_answers``).
+
+    Raises
+    ------
+    ValueError
+        If the country has no language data.
+    """
 
     correct_values = split_multi_value(
         country["languages"]
@@ -699,7 +949,30 @@ def generate_flag_to_country(
     difficulty,
     rng=None,
 ):
-    """Generate a flag identification question."""
+    """
+    Generate "Which country does this flag represent?".
+
+    Options are country names built with
+    ``generate_country_name_options`` (no feature excluded). Similarity
+    is based on country data, not on the visual appearance of flags.
+
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        Country dataset containing ``flag_url``.
+    country : pandas.Series
+        Target country whose flag is shown.
+    difficulty : {"easy", "medium", "hard"}
+        Requested difficulty.
+    rng : numpy.random.Generator
+        Random generator. Must be supplied.
+
+    Returns
+    -------
+    dict[str, Any]
+        ``prompt``, ``correct_answer`` (country name), ``options`` and
+        ``metadata`` (which also stores ``flag_url``).
+    """
 
     options, metadata = generate_country_name_options(
         df=df,
@@ -734,8 +1007,37 @@ def generate_country_to_borders(
     rng=None,
 ):
     """
-    Ask which country shares a land border
-    with the target country.
+    Generate "Which country shares a land border with <country>?".
+
+    The correct answer is a randomly chosen true neighbour that exists
+    in the dataset. Distractors are chosen among **non-neighbours** by
+    similarity to the target country, with the ``border`` feature
+    excluded so the correctness criterion does not steer the choice.
+
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        Country dataset containing ``borders`` (ISO3 codes separated
+        by ``;``) and ``iso3``.
+    country : pandas.Series
+        Target country.
+    difficulty : {"easy", "medium", "hard"}
+        Requested difficulty.
+    rng : numpy.random.Generator
+        Random generator. Must be supplied.
+
+    Returns
+    -------
+    dict[str, Any]
+        ``prompt``, ``correct_answer``, ``options`` and ``metadata``
+        (including ``border_count``, the number of true neighbours
+        found in the dataset).
+
+    Raises
+    ------
+    ValueError
+        If the country has no border data or none of its neighbours is
+        present in the dataset.
     """
 
     border_codes = split_multi_value(
@@ -795,6 +1097,20 @@ def generate_country_to_borders(
     # Candidate countries must NOT actually border
     # the target country.
     def non_border_candidate(candidate):
+        """
+        Accept a candidate only if it is not a true neighbour.
+
+        Parameters
+        ----------
+        candidate : pandas.Series
+            Candidate country row.
+
+        Returns
+        -------
+        bool
+            ``True`` if the candidate has a valid ISO3 code that is not
+            in the target country's border list.
+        """
 
         candidate_name = candidate.get(
             "country_name"
@@ -873,22 +1189,50 @@ def select_numeric_ranking_candidates(
     rng=None,
 ):
     """
-    Select countries for a numeric ranking question.
+    Select the four countries of a numeric ranking question.
 
-    Difficulty is controlled by the similarity of the
-    countries' numeric values to the reference country.
+    The target country is a **reference**. Every other country with a
+    valid value is scored with ``numeric_similarity`` (log-scale ratio)
+    against the reference value. The target similarity is a percentile
+    of those scores (easy 25th, medium 60th, hard 90th), converted to
+    probabilities with ``similarity_probabilities``, and distractors
+    are sampled without replacement. Hard questions therefore contain
+    values close to each other.
 
-    Easy:
-        relatively different numeric values.
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        Country dataset.
+    correct_country : pandas.Series
+        Reference country.
+    numeric_column : str
+        Column that holds the compared values (e.g. ``"population"``).
+    difficulty : {"easy", "medium", "hard"}
+        Requested difficulty.
+    n_options : int, default=DEFAULT_N_OPTIONS
+        Number of countries to return (reference included).
+    rng : numpy.random.Generator, optional
+        Random generator.
 
-    Medium:
-        moderately similar numeric values.
+    Returns
+    -------
+    dict[str, Any]
+        ``options`` (country names, shuffled), ``similarity_scores``,
+        ``selection_probabilities``, ``target_similarity``,
+        ``fixed_target`` and ``candidate_count``.
 
-    Hard:
-        very similar numeric values.
+    Raises
+    ------
+    ValueError
+        If the difficulty is unknown, the column is missing,
+        ``n_options < 2``, the reference has no valid value, or too few
+        candidates have valid numeric similarity.
 
-    The final correct answer is determined only after
-    the option set has been created.
+    Notes
+    -----
+    The correct answer is *not* decided here; the caller takes the
+    maximum value among the returned options. The reference country is
+    therefore not necessarily the answer.
     """
 
     if rng is None:
@@ -1086,16 +1430,35 @@ def generate_continent_to_country(
     rng=None,
 ):
     """
-    Ask which country is located in a given continent.
+    Generate "Which country is located in <continent>?".
 
-    The target country is the correct answer.
+    The target country is the correct answer. Distractors must come
+    from **different continents** (so only one option can be correct)
+    and are chosen by similarity with the ``continent`` feature
+    excluded.
 
-    Distractors must come from different continents so that
-    only one option can be correct.
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        Country dataset.
+    country : pandas.Series
+        Target country; its continent appears in the prompt.
+    difficulty : {"easy", "medium", "hard"}
+        Requested difficulty.
+    rng : numpy.random.Generator, optional
+        Random generator.
 
-    Country similarity is used to control difficulty, but
-    continent similarity is excluded because the continent
-    is explicitly given in the question.
+    Returns
+    -------
+    dict[str, Any]
+        ``prompt``, ``correct_answer`` (country name), ``options`` and
+        ``metadata`` (including ``continent``, ``candidate_count`` and
+        ``excluded_features``).
+
+    Raises
+    ------
+    ValueError
+        If the country name or continent is missing.
     """
 
     if rng is None:
@@ -1135,6 +1498,21 @@ def generate_continent_to_country(
     # because all three would be correct.
     #
     def different_continent_candidate(candidate):
+        """
+        Accept a candidate only if it lies on a different continent.
+
+        Parameters
+        ----------
+        candidate : pandas.Series
+            Candidate country row.
+
+        Returns
+        -------
+        bool
+            ``True`` if the candidate's continent is present and differs
+            from the question's continent.
+        """
+
         candidate_continent = candidate.get(
             "continent"
         )
@@ -1226,11 +1604,42 @@ def generate_numeric_ranking_question(
     rng=None,
 ):
     """
-    Generate a numeric ranking MCQ.
+    Generate a numeric ranking question.
 
-    The question displays four countries and asks
-    which one has the highest value for the selected
-    numeric variable.
+    Four countries are shown and the player must pick the one with the
+    highest (or largest) value of the selected variable. The options
+    are chosen with ``select_numeric_ranking_candidates``; the correct
+    answer is the option with the maximum value.
+
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        Country dataset.
+    country : pandas.Series
+        Reference country used to anchor the option set (not
+        necessarily the answer).
+    difficulty : {"easy", "medium", "hard"}
+        Requested difficulty.
+    question_type : str
+        One of the keys of ``NUMERIC_QUESTION_CONFIG``:
+        ``population_ranking``, ``area_ranking``, ``gdp_ranking``,
+        ``gdp_per_capita_ranking`` or ``life_expectancy_ranking``.
+    rng : numpy.random.Generator, optional
+        Random generator.
+
+    Returns
+    -------
+    dict[str, Any]
+        ``prompt``, ``correct_answer`` (country with the maximum value),
+        ``options`` (four country names) and ``metadata``
+        (``numeric_column``, ``values`` per country, similarity scores,
+        selection probabilities and targets).
+
+    Raises
+    ------
+    ValueError
+        If ``question_type`` is unknown or the reference country has an
+        invalid value.
     """
 
     if rng is None:
@@ -1434,10 +1843,42 @@ def generate_question(
     question_id=1,
 ):
     """
-    Generate one complete multiple-choice question.
+    Generate one complete, validated multiple-choice question.
 
-    Difficulty and question type are selected automatically
-    when they are not supplied.
+    Steps: choose the difficulty; determine the eligible question types
+    and choose one with a softmax over baseline difficulty; shuffle the
+    countries that have valid data and try them in turn with the
+    type-specific generator (a country that raises ``ValueError``,
+    ``KeyError`` or ``TypeError`` is skipped); validate the result.
+
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        Country dataset.
+    difficulty : {"easy", "medium", "hard"}, optional
+        Fixed difficulty. Chosen from ``DIFFICULTY_PRIORS`` if ``None``.
+    question_type : str, optional
+        Fixed question type. Chosen automatically if ``None``.
+    rng : numpy.random.Generator, optional
+        Random generator. A new unseeded generator is created if
+        ``None``.
+    question_id : int, default=1
+        Identifier stored in the question.
+
+    Returns
+    -------
+    dict[str, Any]
+        Question with keys ``question_id``, ``question_type``,
+        ``difficulty``, ``prompt``, ``correct_answer``, ``options``,
+        ``target_country`` and ``metadata``.
+
+    Raises
+    ------
+    ValueError
+        If the difficulty is unknown, no question type is eligible, the
+        requested type is not eligible or lacks its answer column, no
+        country has valid data, or every country fails to produce a
+        valid question.
     """
 
     if rng is None:
@@ -1594,7 +2035,35 @@ def generate_questions(
     difficulty=None,
     rng=None,
 ):
-    """Generate multiple questions."""
+    """
+    Generate a full quiz.
+
+    Calls :func:`generate_question` ``n_questions`` times with the same
+    random generator, numbering the questions ``1 ... n_questions``.
+
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        Country dataset.
+    n_questions : int, default=10
+        Number of questions to create (at least 1).
+    difficulty : {"easy", "medium", "hard"}, optional
+        Fixed difficulty for every question. If ``None`` each question
+        draws its own difficulty.
+    rng : numpy.random.Generator, optional
+        Random generator. Pass a seeded generator for a reproducible
+        quiz.
+
+    Returns
+    -------
+    list[dict[str, Any]]
+        The generated questions (see :func:`generate_question`).
+
+    Raises
+    ------
+    ValueError
+        If ``n_questions`` is less than 1.
+    """
 
     if n_questions < 1:
         raise ValueError(

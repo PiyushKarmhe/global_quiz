@@ -254,7 +254,7 @@ def display_debug_panel(question: dict[str, Any]) -> None:
     with st.sidebar:
 
         st.markdown(
-            f"""
+            """
             <div class="dbg-head">
                 <div class="dbg-ico">🔧</div>
                 <div>

@@ -70,14 +70,14 @@ def render_home(
             player_name = st.text_input(
                 "Player name",
                 placeholder="Enter your name",
-                max_chars=80,
+                max_chars=200,
                 key="home_player_name",
             )
 
         with select_col:
             question_count = st.selectbox(
                 "Number of questions",
-                options=[5, 10, 15, 20],
+                options=[5, 10, 15, 20, 25, 50],
                 index=1,
                 key="home_question_count",
             )
